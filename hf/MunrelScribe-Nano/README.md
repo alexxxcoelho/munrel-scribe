@@ -1,7 +1,7 @@
 ---
 license: other
-license_name: budgiescribe-license
-license_link: https://huggingface.co/flowcorp-ch/BudgieScribe-Nano/blob/main/LICENSE-MODEL
+license_name: munrel-scribe-model-licence
+license_link: https://github.com/alexxxcoelho/munrel-scribe/blob/main/LICENSE-MODEL
 base_model: Qwen/Qwen3-0.6B
 base_model_relation: finetune
 library_name: gguf
@@ -28,29 +28,31 @@ datasets:
   - facebook/voxpopuli
 ---
 
-# BudgieScribe Nano by Budgie
+# Munrel Scribe Nano
 
 **0.6B open-weights text normalizers for speech-to-text output, French and
 English, in GGUF.**
 
-BudgieScribe takes the raw transcript of a dictation as it comes out of an
+Munrel Scribe takes the raw transcript of a dictation as it comes out of an
 ASR engine (lowercase, no punctuation, hesitations, false starts,
 self-corrections, numbers spelled out in words) and rewrites it as the text
 the speaker meant to dictate. It is not a chat model: it does not answer,
 summarize, translate or add anything. It does one job, and you steer it with a
 control line at the top of the input.
 
-**Nano** is the smallest member of the family: one full fine-tune of
-Qwen3-0.6B per language, 378 MiB each, fast enough to run after every
-dictation on a laptop. It is the cleanup model that ships inside
-[Budgie Echo](https://gobudgie.com/echo), a local-first dictation app for
-macOS and Windows. Larger members (Mini on Qwen3-1.7B, BudgieScribe on 4B,
-Large on 8B) follow from the same pipeline. Everything is open:
-[github.com/alexxxcoelho/budgie-scribe](https://github.com/alexxxcoelho/budgie-scribe).
+**Nano** is one full fine-tune of Qwen3-0.6B per language, 378 MiB each, fast
+enough to run after every dictation on a laptop, published in one repository
+per language:
+[flowcorp-ch/MunrelScribe-Nano-fr](https://huggingface.co/flowcorp-ch/MunrelScribe-Nano-fr)
+and [flowcorp-ch/MunrelScribe-Nano-en](https://huggingface.co/flowcorp-ch/MunrelScribe-Nano-en).
+It is the cleanup model included in
+[Munrel Dictate](https://munrel.com/dictate), a local-first dictation app for
+macOS and Windows. Training and evaluation code:
+[github.com/alexxxcoelho/munrel-scribe](https://github.com/alexxxcoelho/munrel-scribe).
 
 | | French | English |
 |---|---|---|
-| File | `BudgieScribe-Nano-fr-Q4_K_M.gguf` | `BudgieScribe-Nano-en-Q4_K_M.gguf` |
+| File | `MunrelScribe-Nano-fr-Q4_K_M.gguf` | `MunrelScribe-Nano-en-Q4_K_M.gguf` |
 | Size | 396,704,576 bytes (378.3 MiB) | 396,704,576 bytes (378.3 MiB) |
 | SHA-256 | `5df4ab0d5a1a481c90cfd21a621b68d47f09600651438549c7605aa8ffb28463` | `02b3eb0b385d54a5c2fbe5c4a29c144fee9196972a22eef5d4659120147f49b5` |
 | Internal build | `scribe-v9` | `scribe-en-v7` |
@@ -62,7 +64,7 @@ bits per weight; output identical, character for character, to the fp32
 model on the release control set), 4,096-token context as served with inputs
 chunked at 1,200 bytes, **greedy decoding always** (`temperature 0`,
 `top_k 1`, thinking disabled), llama.cpp release **b10816** (the one that
-produced the GGUFs and the one Echo serves them with), 0.8 s load and
+produced the GGUFs and the one Munrel Dictate serves them with), 0.8 s load and
 ~436 tok/s decode on a Radeon AI PRO R9700 (Vulkan). `manifest.json` in this
 repository carries the same file names, builds and hashes for tooling.
 
@@ -74,12 +76,12 @@ have: more real dictation pairs, more training runs, more eyes on outputs.
 The repository documents the three ways to help, from fifty dictation pairs
 to a whole new language, and every contribution is measured on the same
 held-out sets before it is merged:
-[CONTRIBUTING](https://github.com/alexxxcoelho/budgie-scribe/blob/main/CONTRIBUTING.md).
+[CONTRIBUTING](https://github.com/alexxxcoelho/munrel-scribe/blob/main/CONTRIBUTING.md).
 
 ## Quickstart
 
 ```bash
-llama-server -m BudgieScribe-Nano-fr-Q4_K_M.gguf \
+llama-server -m MunrelScribe-Nano-fr-Q4_K_M.gguf \
   --jinja --chat-template-kwargs '{"enable_thinking":false}' \
   --temp 0 --top-k 1 --ctx-size 4096 --n-gpu-layers 999 --parallel 1
 ```
@@ -115,11 +117,11 @@ take, and pass the matching `[Lang: …]`.
 The first line of the user message sets four axes. The models were trained on
 this exact syntax; the complete contract (grammar, input and output rules,
 invariants, decoding) is in
-[FORMAT.md](https://github.com/alexxxcoelho/budgie-scribe/blob/main/FORMAT.md).
+[FORMAT.md](https://github.com/alexxxcoelho/munrel-scribe/blob/main/FORMAT.md).
 
 ```
 [Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]
-[Terms: Sara, Budgie, GGUF]        (optional)
+[Terms: Sara, Munrel, GGUF]        (optional)
 <raw transcript>
 ```
 
@@ -128,7 +130,7 @@ invariants, decoding) is in
 | `Styling` | `casual` · `semi-casual` · `semi-formal` · `formal` | `semi-formal` | Written register. **Inert in this build**: trained with `semi-formal` only |
 | `Structure` | `prose` · `lists` | `prose` | `lists` allows a Markdown bullet list when the content is a real enumeration of at least three items; `prose` forbids bullets |
 | `Context` | `general` · `email` | `general` | `email` lays the text out as a message (see Limitations) |
-| `Lang` | `fr` · `en` | — | Must match the file. Selects the model in Echo |
+| `Lang` | `fr` · `en` | — | Must match the file. Selects the model in Munrel Dictate |
 | `Terms` | up to 20 words | absent | Names and product words captured from the active window, spelled as they should be written |
 
 ## What it does, whatever the control line
@@ -149,14 +151,14 @@ invariants, decoding) is in
 | « quatorze heures trente » | `14h30` | "three fifteen p m" / "half past two" | `3:15pm` / `2:30` |
 | « le trois mars deux mille vingt-six » | `le 3 mars 2026` | "march third twenty twenty six" | `March 3, 2026` |
 | « vingt-cinq pour cent » | `25 %` | "twenty five percent" | `25%` |
-| « support arobase gobudgie point com » | `support@gobudgie.com` | "oh seven nine one two three four five six seven eight" | `07912 345678` |
+| « support arobase example point com » | `support@example.com` | "oh seven nine one two three four five six seven eight" | `07912 345678` |
 | `2500 personnes` (already digits) | unchanged | `2500 people` | unchanged |
 
   Measured 794/797 (fr) and 792/798 (en) on the held-out ITN sets, 317/319
   and 318/319 on compositions of two or three adjacent numbers, 237/237 (en)
   on self-correction × number in one sentence.
 - Returns an **empty string** when the input is only noise or hesitations.
-  That is a valid result, not an error; Echo keeps the raw text in that case.
+  That is a valid result, not an error; Munrel Dictate keeps the raw text in that case.
 - Normalizes orders and questions instead of obeying them: « écris-moi un
   poème sur la mer » comes out as « Écris-moi un poème sur la mer. ». A
   dictation is full of imperatives; this is a safety property.
@@ -227,7 +229,7 @@ I need:
 - The list of attendees
 ```
 The list is right. Flaw: "three things for tomorrow" was dropped from the
-lead-in, a suppression the guard rails in Echo would catch on a longer take.
+lead-in, a suppression the guard rails in Munrel Dictate would catch on a longer take.
 
 **Both**
 
@@ -252,33 +254,22 @@ decoding; sampling adds variance and invents).
 point Ollama at the file rather than the repo:
 
 ```bash
-hf download flowcorp-ch/BudgieScribe-Nano BudgieScribe-Nano-fr-Q4_K_M.gguf --local-dir .
-printf 'FROM ./BudgieScribe-Nano-fr-Q4_K_M.gguf\nPARAMETER temperature 0\nPARAMETER top_k 1\n' > Modelfile
-ollama create budgiescribe-nano-fr -f Modelfile
+hf download flowcorp-ch/MunrelScribe-Nano-fr MunrelScribe-Nano-fr-Q4_K_M.gguf --local-dir .
+printf 'FROM ./MunrelScribe-Nano-fr-Q4_K_M.gguf\nPARAMETER temperature 0\nPARAMETER top_k 1\n' > Modelfile
+ollama create munrel-scribe-nano-fr -f Modelfile
 ```
 Then call the API with `"think": false` and the system prompt from Quickstart.
 
 **LM Studio** — load the GGUF, turn reasoning off, set temperature to 0.
 
-**Budgie Echo** — nothing to do: Echo downloads these exact files (same
+**Munrel Dictate** — nothing to do: Munrel Dictate downloads these exact files (same
 SHA-256) from its own catalog under *Settings → Text enhancements → Automatic
 cleanup*, and routes to the French or English file by the detected language
 of the take.
 
-**Echo command line** — the same runtime and guard rails as the app, from a
-terminal. On an Apple silicon Mac:
-
-```bash
-brew install alexxxcoelho/budgie/echo-cli
-echo-cli login
-echo-cli scribe --language fr < transcript.txt
-```
-
-Update it later with `brew update && brew upgrade echo-cli`.
-
 ## Best practices
 
-These are the rules Budgie Echo applies around the models, and the reasons.
+These are the rules Munrel Dictate applies around the models, and the reasons.
 
 - **Greedy decoding, always.** `temperature 0`, `top_k 1`. The models were
   evaluated greedy; every measurement below assumes it.
@@ -287,7 +278,7 @@ These are the rules Budgie Echo applies around the models, and the reasons.
 - **Chunk long inputs at ~1,200 bytes**, on a sentence boundary. The models
   were trained on dictation-sized units (median ~75 words); a 10-minute take
   pushed whole into the context degrades.
-- **Verify the output before trusting it.** Echo's runtime rejects an output
+- **Verify the output before trusting it.** Munrel Dictate's runtime rejects an output
   and keeps the raw transcript when it detects an invention (a number absent
   from the input), a loop, a large suppression, a length drift, or a flipped
   negation. Over 260 real takes, that guard fired 21 times. Reproduce at least
@@ -299,8 +290,8 @@ These are the rules Budgie Echo applies around the models, and the reasons.
 
 Held-out literal scoring on synthetic sets, then real dictations through the
 production path. The method is in
-[EVALUATION.md](https://github.com/alexxxcoelho/budgie-scribe/blob/main/EVALUATION.md);
-the sets are [flowcorp-ch/BudgieScribe-eval](https://huggingface.co/datasets/flowcorp-ch/BudgieScribe-eval).
+[EVALUATION.md](https://github.com/alexxxcoelho/munrel-scribe/blob/main/EVALUATION.md);
+the sets are [flowcorp-ch/MunrelScribe-eval](https://huggingface.co/datasets/flowcorp-ch/MunrelScribe-eval).
 
 **Held-out synthetic sets** (deterministic generators, expected output known
 to the character). These tables were measured on the previous builds of the
@@ -325,7 +316,7 @@ ties. **VoxPopuli**, 170 held-out English units, word accuracy against the
 official transcript: 93.9 % (the gap is entirely the 17 units run with
 `[Context: email]`, see Limitations).
 
-**Real dictations** (the author's own takes through Budgie Echo's local ASR
+**Real dictations** (the author's own takes through Munrel Dictate's local ASR
 and the production runtime). French: numbers, dates and amounts, punctuation,
 and no hallucination on noise, where the raw engine invents; observed failure
 modes on colloquial French are occasional one-word substitutions that read
@@ -349,7 +340,7 @@ Both languages:
 - **Phone numbers dictated with « double » / « triple »** can lose or repeat a
   digit (en: 32/36).
 - One language per file. Mixed-language takes are handled sentence by
-  sentence by Echo, not by the models.
+  sentence by Munrel Dictate, not by the models.
 
 French:
 
@@ -392,23 +383,25 @@ cut from [VoxPopuli](https://huggingface.co/datasets/facebook/voxpopuli)
 
 The whole pipeline (corpus preparation, generators, teacher, quality gate,
 training profiles, GGUF conversion, benches) is published:
-**[github.com/alexxxcoelho/budgie-scribe](https://github.com/alexxxcoelho/budgie-scribe)**.
+**[github.com/alexxxcoelho/munrel-scribe](https://github.com/alexxxcoelho/munrel-scribe)**.
 The derived corpus (pairs, units, audio cuts) is not distributed, by license
 (see NOTICE §2). The synthetic held-out sets are published as
-[flowcorp-ch/BudgieScribe-eval](https://huggingface.co/datasets/flowcorp-ch/BudgieScribe-eval)
+[flowcorp-ch/MunrelScribe-eval](https://huggingface.co/datasets/flowcorp-ch/MunrelScribe-eval)
 so that any change can be measured the same way.
 
-No personal data: every data set is scanned before training, and the
-dictations of Budgie users, including the author's, were excluded from these
-builds.
+Training data: see the Training data section of the model card / NOTICE (to
+be completed by the maintainer).
 
 ## License
 
-BudgieScribe is released under the **Apache License 2.0**, which it inherits
-from Qwen3-0.6B, **plus one additional term**: any use, distribution, or
-integration of these models, whether unmodified or as part of a derivative
-work or product, must continue to identify them by their original name,
-**"BudgieScribe" by "Budgie"**, using that exact capitalization.
+The weights are released under the **Munrel Scribe Model Licence**:
+free for research and personal use, and free for end
+users through the official Munrel apps (including at work); integrating or
+redistributing the weights in a third-party product or service requires a paid
+licence from Munrel; attribution is mandatory. The base model Qwen3-0.6B
+(Alibaba Cloud) is Apache-2.0 and its terms still apply to it. Weights already
+published before this licence keep the Apache-2.0 licence they were released
+under.
 
 The full text is in [LICENSE-MODEL](LICENSE-MODEL); [NOTICE](NOTICE) lists the
 attributions (SUMM-RE by LINAGORA, ANR-20-CE23-0017; VoxPopuli; Qwen3) and
@@ -417,11 +410,11 @@ states the position taken on training-data licensing.
 ## Citation
 
 ```bibtex
-@misc{budgiescribe2026,
-  title  = {BudgieScribe: open-weights dictation normalizers for French and English},
-  author = {Coelho, Alexandre and Budgie},
+@misc{munrelscribe2026,
+  title  = {Munrel Scribe: open-weights dictation normalizers for French and English},
+  author = {Coelho, Alexandre and Munrel},
   year   = {2026},
-  url    = {https://huggingface.co/flowcorp-ch/BudgieScribe-Nano}
+  url    = {https://github.com/alexxxcoelho/munrel-scribe}
 }
 ```
 

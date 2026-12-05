@@ -1,6 +1,6 @@
 ---
 license: apache-2.0
-pretty_name: BudgieScribe held-out evaluation sets
+pretty_name: Munrel Scribe held-out evaluation sets
 language:
   - fr
   - en
@@ -22,11 +22,11 @@ configs:
     data_files: "en/*.jsonl"
 ---
 
-# BudgieScribe held-out evaluation sets
+# Munrel Scribe held-out evaluation sets
 
-The synthetic held-out sets every [BudgieScribe](https://huggingface.co/flowcorp-ch/BudgieScribe-Nano)
+The synthetic held-out sets every [Munrel Scribe](https://github.com/alexxxcoelho/munrel-scribe)
 build is scored on. Deterministic generators
-([github.com/alexxxcoelho/budgie-scribe](https://github.com/alexxxcoelho/budgie-scribe),
+([github.com/alexxxcoelho/munrel-scribe](https://github.com/alexxxcoelho/munrel-scribe),
 `scribe/generateurs/gen_*.py`, fixed seeds) start from the **value**, so the
 expected output is known to the character and scoring is exact string
 comparison — no judge. Each generator writes 8 % of what it produces into a
@@ -60,16 +60,16 @@ One JSON object per line:
 
 `dirty` is what an ASR engine produces; `clean` is the expected output;
 `control` is the line the model receives above the transcript (see
-[FORMAT.md](https://github.com/alexxxcoelho/budgie-scribe/blob/main/FORMAT.md)).
+[FORMAT.md](https://github.com/alexxxcoelho/munrel-scribe/blob/main/FORMAT.md)).
 `file` carries the family (`itn-telephone`, `frm-liste`, …) the benches
 report by.
 
 ## Scoring a build
 
 ```bash
-hf download flowcorp-ch/BudgieScribe-eval --repo-type dataset --local-dir eval
+hf download flowcorp-ch/MunrelScribe-eval --repo-type dataset --local-dir eval
 export SCRIBE_LANG=fr SCRIBE_TRAVAIL=$PWD/eval
-python scribe/bancs/eval_synth.py <checkpoint-dir | base | base:mini> eval/fr/heldout_forme.jsonl
+python scribe/bancs/eval_synth.py <checkpoint-dir | base> eval/fr/heldout_forme.jsonl
 ```
 
 or, on Hugging Face Jobs, `hf/jobs/eval.py --model <repo> --lang fr` from the

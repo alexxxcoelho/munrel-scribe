@@ -16,6 +16,12 @@ montants, ordre jour/mois qui NE SE REORDONNE JAMAIS), ni le meme lexique de
 gabarits. spec_en.py ITN_RULES fait foi sur chaque forme ci-dessous ; le
 francais n'est pas touche par ce fichier.
 
+PHASE 3 (2026-09-14) : la famille `montant_enchasse` — « they accepted the
+twelve hundred dollars a month we proposed » sortait de scribe-en-v5 en
+« 1,200 dollars a month », symbole perdu. Voir le commentaire au-dessus de
+PERIODES_TEMPS : c'est la POSITION du montant (entre un article et un nom, au
+milieu d'une phrase longue, suivi d'une periode) qu'aucun gabarit ne montrait.
+
 Usage : gen_compo_en.py [n] [sortie.jsonl]
 """
 import collections, json, os, random, sys
@@ -315,6 +321,112 @@ GABARITS_3 = [
 ]
 
 
+# ── Phase 3 (2026-09-14) : le montant ENCHASSE, avec sa periode ─────────────
+# Mesure sur scribe-en-v5 (cas reel 16-un-seul-sujet, banc comparatif) : « they
+# accepted the twelve hundred dollars a month we proposed » ressortait en
+# « 1,200 dollars a month » — le symbole se perdait. Tous les gabarits du jeu
+# mettaient le montant en FIN de proposition (« the quote is %s », « it cost
+# %s ») ou devant une date ; aucun ne le mettait entre un article et un nom
+# (« the ... a month we proposed »), au milieu d'une phrase longue, avec une
+# periode (« a month », « per year ») qui le suit. Le modele n'avait jamais vu
+# « $1,200 a month » dans cette position : il gardait le mot « dollars » comme
+# si la periode l'empechait de fermer le montant.
+# Deux jeux de periodes : le temps (« a month ») va partout ; l'unite (« per
+# seat ») n'a de sens que dans les gabarits generiques, pas devant « the
+# lease » ou « the flat ». Un gabarit choisit son jeu par le fragment qu'il
+# nomme (f_montant_periode / f_montant_periode_unite).
+PERIODES_TEMPS = ["a month", "per month", "a year", "per year", "a week",
+                  "per week", "a day", "per day", "an hour", "per hour"]
+PERIODES_UNITE = PERIODES_TEMPS + ["per person", "per seat", "per user", "a head"]
+
+
+def f_montant_periode(rng, periodes=PERIODES_TEMPS):
+    """« twelve hundred dollars a month » -> « $1,200 a month ». Trois formes
+    parlees : centaines rondes (« twelve hundred »), entier plein (« two
+    thousand four hundred and fifty »), milliers ronds (« three thousand »).
+    La periode est tiree UNE fois et sert aux deux cotes."""
+    dev = rng.choices(["dollars", "euros", "pounds"], weights=[5, 3, 2])[0]
+    sym = {"dollars": "$", "euros": "€", "pounds": "£"}[dev]
+    periode = rng.choice(periodes)
+    forme = rng.choices(["round_hundred", "plein", "mille"], weights=[45, 40, 15])[0]
+    if forme == "round_hundred":
+        k = rng.randint(11, 99)
+        while k % 10 == 0:
+            k = rng.randint(11, 99)
+        n = k * 100
+        dit = "%s hundred %s" % (mot(k), dev)
+    elif forme == "plein":
+        n = rng.choice([rng.randint(15, 999), rng.randint(1000, 9999)])
+        dit = "%s %s" % (mot(n), dev)
+    else:
+        n = rng.randint(1, 20) * 1000
+        dit = "%s %s" % (mot(n), dev)
+    return "%s %s" % (dit, periode), "%s%s %s" % (sym, esp(n), periode)
+
+
+def f_montant_periode_unite(rng):
+    return f_montant_periode(rng, PERIODES_UNITE)
+
+
+# Le montant est ENTRE un article et un groupe nominal, au milieu d'une phrase
+# longue ; la phrase continue apres la periode. Aucun autre nombre dans ces
+# gabarits : c'est la position, pas la composition, qui manquait.
+GABARITS_ENCHASSE = [
+    ("they accepted the %s we proposed for the lease",
+     "They accepted the %s we proposed for the lease.", (f_montant_periode,)),
+    ("the landlord wants the %s paid up front before we sign",
+     "The landlord wants the %s paid up front before we sign.", (f_montant_periode,)),
+    ("we can't justify the %s they're asking for the office space",
+     "We can't justify the %s they're asking for the office space.", (f_montant_periode,)),
+    ("she said the %s covers the hosting and the support",
+     "She said the %s covers the hosting and the support.", (f_montant_periode_unite,)),
+    ("if the %s includes maintenance then i think we should go ahead",
+     "If the %s includes maintenance then I think we should go ahead.", (f_montant_periode_unite,)),
+    ("honestly the %s is more than we budgeted for the whole team",
+     "Honestly the %s is more than we budgeted for the whole team.", (f_montant_periode_unite,)),
+    ("{P} told me the %s was negotiable if we signed this quarter",
+     "{P} told me the %s was negotiable if we signed this quarter.", (f_montant_periode_unite,)),
+    ("i'm fine with the %s as long as it stays fixed for the whole term",
+     "I'm fine with the %s as long as it stays fixed for the whole term.", (f_montant_periode_unite,)),
+    ("the %s they quoted doesn't include the parking",
+     "The %s they quoted doesn't include the parking.", (f_montant_periode,)),
+    ("remember the %s is before tax not after",
+     "Remember the %s is before tax not after.", (f_montant_periode_unite,)),
+    ("{P} thinks the %s is fair for what we're getting",
+     "{P} thinks the %s is fair for what we're getting.", (f_montant_periode_unite,)),
+    ("we agreed on the %s during the call with {P} and it's already in {O}",
+     "We agreed on the %s during the call with {P} and it's already in {O}.",
+     (f_montant_periode_unite,)),
+    ("with the %s for the flat we're way over what we planned",
+     "With the %s for the flat we're way over what we planned.", (f_montant_periode,)),
+    ("{O} says the %s goes up with inflation every year",
+     "{O} says the %s goes up with inflation every year.", (f_montant_periode_unite,)),
+    ("they came down to the %s after we pushed back on the first quote",
+     "They came down to the %s after we pushed back on the first quote.",
+     (f_montant_periode_unite,)),
+    ("i still think the %s is too much for a shared desk",
+     "I still think the %s is too much for a shared desk.", (f_montant_periode,)),
+    ("the only thing left is the %s which they want paid in advance",
+     "The only thing left is the %s which they want paid in advance.",
+     (f_montant_periode_unite,)),
+    ("we went through the pricing yesterday and they accepted the %s",
+     "We went through the pricing yesterday and they accepted the %s.",
+     (f_montant_periode_unite,)),
+    ("so the contract is basically ready and the %s we offered is in it",
+     "So the contract is basically ready and the %s we offered is in it.",
+     (f_montant_periode_unite,)),
+    ("{P} wants to know whether the %s is before or after tax",
+     "{P} wants to know whether the %s is before or after tax.", (f_montant_periode_unite,)),
+    # et deux gabarits ou une date ou une heure suit, pour que la periode ne
+    # soit pas le seul voisin que le montant enchasse ait jamais vu
+    ("they accepted the %s we proposed and we start on %s",
+     "They accepted the %s we proposed and we start on %s.",
+     (f_montant_periode, f_date)),
+    ("{P} confirmed the %s on the call at %s",
+     "{P} confirmed the %s on the call at %s.", (f_montant_periode_unite, f_heure)),
+]
+
+
 def compose(rng, gabarits):
     d_tpl, c_tpl, frags = rng.choice(gabarits)
     dits, ecrits = [], []
@@ -339,7 +451,14 @@ def gen_compo3(rng):
     return compose(rng, GABARITS_3)
 
 
-FAMILLES = [("compo2", gen_compo2, 65), ("compo3", gen_compo3, 35)]
+def gen_montant_enchasse(rng):
+    return compose(rng, GABARITS_ENCHASSE)
+
+
+# montant_enchasse (phase 3, 2026-09-14) : voir le commentaire au-dessus de
+# PERIODES_TEMPS. Pese 12 pour donner ~10 % du jeu, bien au-dessus du plancher.
+FAMILLES = [("compo2", gen_compo2, 65), ("compo3", gen_compo3, 35),
+            ("montant_enchasse", gen_montant_enchasse, 12)]
 PLANCHER = 200
 
 

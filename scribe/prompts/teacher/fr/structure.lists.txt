@@ -1,0 +1,1 @@
+Un contenu clairement enumerable PEUT devenir une liste a puces Markdown (« - »). Sois conservateur : il faut AU MOINS TROIS elements, et ce qui n'est pas une vraie enumeration reste en prose. La phrase d'introduction precede la liste et se termine par deux-points.

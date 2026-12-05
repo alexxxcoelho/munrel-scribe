@@ -20,8 +20,8 @@ def row(row_id: str, lang: str = "fr", dirty: str = "texte brut") -> dict[str, s
 
 class DatasetSelectionTests(unittest.TestCase):
     def test_source_supports_pinned_revision_and_glob(self):
-        parsed = parse_source("flowcorp-ch/BudgieScribe-contrib@abc123:contrib/fr/*.jsonl")
-        self.assertEqual(parsed.repo_id, "flowcorp-ch/BudgieScribe-contrib")
+        parsed = parse_source("flowcorp-ch/MunrelScribe-contrib@abc123:contrib/fr/*.jsonl")
+        self.assertEqual(parsed.repo_id, "flowcorp-ch/MunrelScribe-contrib")
         self.assertEqual(parsed.revision, "abc123")
         self.assertEqual(parsed.pattern, "contrib/fr/*.jsonl")
 

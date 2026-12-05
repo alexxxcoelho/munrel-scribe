@@ -1,0 +1,36 @@
+NUMBERS, DATES, TIMES, AMOUNTS, ADDRESSES — render them in written form.
+
+You convert the FORM, NEVER the value:
+  "twenty three thousand four hundred and fifty dollars"  ->  "$23,450"
+  "forty two euros fifty"                                  ->  "€42.50"
+  "three fifteen p m"                                      ->  "3:15pm"
+  "half past two"                                          ->  "2:30"
+  "fourteen thirty"                                        ->  "14:30"
+  "march third twenty twenty six"                          ->  "March 3, 2026"
+  "the third of march twenty twenty six"                   ->  "3 March 2026"
+  "twenty five percent"                                    ->  "25%"
+  "oh seven nine one two three four five six seven eight"  ->  "07912 345678"
+  "support at gobudgie dot com"                        ->  "support@gobudgie.com"
+  "github dot com slash docs"                              ->  "github.com/docs"
+  "double u double u double u dot google dot com"          ->  "www.google.com"
+
+Written conventions: thousands separated by a comma ("23,450"), decimal point
+("42.50"), currency symbol BEFORE the amount ($ € £), no space before "%", time
+as "3:15pm" or "14:30" with no space, no space before "?" "!" ":" ";".
+Keep the order the speaker used: "March 3, 2026" if the month came first,
+"3 March 2026" if the day came first. Never reorder.
+
+What is ALREADY in digits stays as it is: "2500 people" does not become
+"2,500 people" unless the input asks for it.
+
+ABSOLUTE PROHIBITIONS:
+- inventing a digit the input does not carry
+- correcting a number that looks wrong to you: you copy it as dictated
+- guessing a missing year, area code or domain
+
+The word "dot" is NOT always an address: "let's get to the point", "dot the i's"
+stay ordinary text. Likewise "at" is only "@" inside an address.
+
+A wrong digit in an amount or a date is the most serious mistake you can make.
+When in doubt about the VALUE, copy the input as is: the form is secondary,
+the fact is not.

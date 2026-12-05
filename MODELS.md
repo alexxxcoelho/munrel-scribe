@@ -1,22 +1,21 @@
 # Published models
 
-One Hub repository per **family** (Nano, Mini, BudgieScribe, Large — one
-training profile each, see TRAINING.md §7), both languages inside as
-`<Family>-<lang>-Q4_K_M.gguf`. The GGUF bytes on Hugging Face are the bytes
-Budgie Echo downloads; the SHA-256 is the contract, and
+Munrel Scribe Nano, one Hub repository per language
+(`flowcorp-ch/MunrelScribe-Nano-<lang>`, file `MunrelScribe-Nano-<lang>-Q4_K_M.gguf`).
+The GGUF bytes on Hugging Face are the bytes Munrel Dictate downloads; the SHA-256 is the contract, and
 [`models/manifest.json`](models/manifest.json) is where it is written down.
 
-## Nano — flowcorp-ch/BudgieScribe-Nano
+## Munrel Scribe Nano
 
 Qwen3-0.6B, full fine-tune, one file per language.
 
-### French — `BudgieScribe-Nano-fr-Q4_K_M.gguf`
+### French — `MunrelScribe-Nano-fr-Q4_K_M.gguf`
 
 | | |
 |---|---|
-| Hugging Face | [flowcorp-ch/BudgieScribe-Nano](https://huggingface.co/flowcorp-ch/BudgieScribe-Nano) |
+| Hugging Face | [flowcorp-ch/MunrelScribe-Nano-fr](https://huggingface.co/flowcorp-ch/MunrelScribe-Nano-fr) |
 | Internal build | `scribe-v9` (phase 3) |
-| File | `BudgieScribe-Nano-fr-Q4_K_M.gguf` — 396,704,576 bytes (378.3 MiB) |
+| File | `MunrelScribe-Nano-fr-Q4_K_M.gguf` — 396,704,576 bytes (378.3 MiB) |
 | SHA-256 | `5df4ab0d5a1a481c90cfd21a621b68d47f09600651438549c7605aa8ffb28463` |
 | Base | Qwen/Qwen3-0.6B, full SFT, 38,042 training units, 9,512 steps, 61 min |
 | Real data | SUMM-RE (CC BY-SA 4.0), ~14 % of the mix, teacher-cleaned, adjudicated |
@@ -40,13 +39,13 @@ v9): no paragraph breaks; `Styling` axis inert; `Context: email`
 adds an undictated greeting; small counts written as digits (« trois » →
 `3`); phone numbers dictated with « double » can lose a digit.
 
-### English — `BudgieScribe-Nano-en-Q4_K_M.gguf`
+### English — `MunrelScribe-Nano-en-Q4_K_M.gguf`
 
 | | |
 |---|---|
-| Hugging Face | [flowcorp-ch/BudgieScribe-Nano](https://huggingface.co/flowcorp-ch/BudgieScribe-Nano) |
+| Hugging Face | [flowcorp-ch/MunrelScribe-Nano-en](https://huggingface.co/flowcorp-ch/MunrelScribe-Nano-en) |
 | Internal build | `scribe-en-v7` (phase 3) |
-| File | `BudgieScribe-Nano-en-Q4_K_M.gguf` — 396,704,576 bytes (378.3 MiB) |
+| File | `MunrelScribe-Nano-en-Q4_K_M.gguf` — 396,704,576 bytes (378.3 MiB) |
 | SHA-256 | `02b3eb0b385d54a5c2fbe5c4a29c144fee9196972a22eef5d4659120147f49b5` |
 | Base | Qwen/Qwen3-0.6B, full SFT, 35,306 training units, 8,828 steps, 65 min |
 | Real data | VoxPopuli EN (CC0), 1,382 pairs, teacher-cleaned, adjudicated |
@@ -88,5 +87,15 @@ phone numbers dictated with "double" / "triple": 32/36; one wrong value in
 out only what was dictated; French paragraphs; embedded amounts; phone
 numbers; the optional `[Terms:]` line) and are the published bytes above.
 Their held-out tables are still to be run; the previous build's tables stand
-in until then. Larger profiles (`mini` 1.7B, `standard` 4B, `large` 8B, see
-TRAINING.md §7) have no published build yet.
+in until then.
+
+## License
+
+Model weights: **Munrel Scribe Model Licence**: free
+for research and personal use, and free for end users through the official
+Munrel apps (including at work); integrating or redistributing the weights in
+a third-party product or service requires a paid licence from Munrel;
+attribution is mandatory. Full text: [LICENSE-MODEL](LICENSE-MODEL). The base
+model Qwen3-0.6B (Alibaba Cloud) is Apache-2.0 and its terms still apply to
+it. Weights already published before this licence keep the Apache-2.0 licence
+they were released under.

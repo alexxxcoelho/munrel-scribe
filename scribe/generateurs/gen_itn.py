@@ -19,6 +19,12 @@ CE QU'IL GENERE, et pourquoi chaque bloc compte :
     fabriquer la ou il n'y en a pas.
 
 Sans les deux derniers blocs, on remplacerait un biais par un autre.
+
+PHASE 3 (2026-09-14) — deux lacunes mesurees sur le jumeau anglais, et qui
+n'ont aucune raison d'epargner le francais : `sans_centimes` (« X mille Y cent
+Z euros », Z < 100, jamais lu en centimes) et `telephone_double` (« zéro six
+deux fois trois ... »). Les noms de famille sont ceux de gen_itn_en.py ;
+c'est ce qui laisse valider_paires.py et eval_synth.py uniques.
 """
 import json, os, random, re, sys, unicodedata
 from num2words import num2words
@@ -187,6 +193,78 @@ def gen_telephone(rng):
     return "Tu peux me joindre au %s." % parle, "Tu peux me joindre au %s." % ecrit
 
 
+def gen_sans_centimes(rng):
+    """« dix-sept mille huit cent dix-neuf euros » -> « 17 819 euros », JAMAIS
+    « 17 800,19 euros ».
+
+    Mesure sur scribe-en-v5 (notes d'entrainement §0.22) : « seventeen thousand eight
+    hundred and nineteen pounds » ressortait « £17,800.19 » — une VALEUR
+    fausse, la classe de faute qu'on n'aime pas. Cause mecanique : `montant`
+    tire ses centimes a part (« et dix-neuf centimes »), et les milliers dans
+    quatre buckets ou « X mille Y cent Z » avec Z < 100 est rare ; le modele
+    n'a presque jamais vu une dizaine finale suivie de la devise SANS centimes,
+    et lit la dizaine comme des centimes. Ici la forme est systematique : des
+    milliers, des centaines, une dizaine finale (1-99), aucun centime."""
+    devise = rng.choices(["euros", "dollars"], weights=[85, 15])[0]
+    if rng.random() < 0.8:
+        n = rng.randint(1, 99) * 1000 + rng.randint(1, 9) * 100 + rng.randint(1, 99)
+    else:
+        n = rng.randint(1, 9) * 100 + rng.randint(1, 99)
+    porteuse = rng.choice(PORTEUSES)
+    return (porteuse.format("%s %s" % (mot(n), devise)),
+            porteuse.format("%s %s" % (espace_milliers(n), devise)))
+
+
+def gen_telephone_double(rng):
+    """« zéro six deux fois trois trente-quatre ... » -> « 06 33 34 ... ».
+
+    Un locuteur qui dicte un numero ne le lit pas toujours par couples : il
+    epelle des chiffres, et un chiffre repete se dit « deux fois trois »,
+    « trois fois deux ». L'anglais (« double four », « triple two ») etait la
+    seule famille ITN sous 99 % sur scribe-en-v5 (32/36), et 36 cas tenus a
+    l'ecart sont trop peu pour mesurer : la famille est pesee ici pour
+    depasser 200 paires et 36 tenues a l'ecart. Chaque numero porte AU MOINS
+    une repetition, sinon la paire enseigne le meme chose que `telephone`."""
+    tete = rng.choice(["06", "07", "06", "07", "01", "02", "04"])
+    while True:
+        chiffres = [rng.randint(0, 9) for _ in range(8)]
+        # on force une repetition, a une position au hasard
+        i = rng.randint(0, 6)
+        chiffres[i + 1] = chiffres[i]
+        if rng.random() < 0.3 and i + 2 < 8:
+            chiffres[i + 2] = chiffres[i]
+        if any(chiffres[k] == chiffres[k + 1] for k in range(7)):
+            break
+    mots_dits, i = ["zéro", mot(int(tete[1]))], 0
+    while i < 8:
+        run = 1
+        while i + run < 8 and chiffres[i + run] == chiffres[i]:
+            run += 1
+        if run >= 3 and rng.random() < 0.7:
+            mots_dits.append("trois fois %s" % mot(chiffres[i]))
+            i += 3
+        elif run >= 2:
+            mots_dits.append("deux fois %s" % mot(chiffres[i]))
+            i += 2
+        elif i % 2 == 0 and i + 1 < 8 and chiffres[i + 1] != chiffres[i] \
+                and (i + 2 >= 8 or chiffres[i + 2] != chiffres[i + 1]) \
+                and rng.random() < 0.5:
+            # un couple lu comme un nombre (« trente-quatre », « zéro trois »)
+            a, b = chiffres[i], chiffres[i + 1]
+            mots_dits.append(("zéro " + mot(b)) if a == 0 else mot(a * 10 + b))
+            i += 2
+        else:
+            mots_dits.append(mot(chiffres[i]))
+            i += 1
+    parle = " ".join(mots_dits)
+    ecrit = "%s %s" % (tete, " ".join("%d%d" % (chiffres[k], chiffres[k + 1])
+                                       for k in range(0, 8, 2)))
+    porteuse = rng.choice(["Tu peux me joindre au {}.", "Mon numéro c'est le {}.",
+                           "Rappelle-moi au {}.", "Le numéro du cabinet est le {}.",
+                           "Note le {}, c'est ma ligne directe."])
+    return porteuse.format(parle), porteuse.format(ecrit)
+
+
 def gen_email(rng):
     prenoms = ["alex", "marie", "thomas", "julie", "paul", "sophie", "lucas", "emma"]
     noms = ["dupont", "durand", "martin", "bernard", "petit", "moreau"]
@@ -254,6 +332,10 @@ FAMILLES = [
     ("email", gen_email, 6),
     ("deja_chiffres", gen_deja_chiffres, 8),      # contre-exemple
     ("sans_nombre", gen_sans_nombre, 6),          # contre-exemple
+    # phase 3 (2026-09-14) — lacunes mesurees sur scribe-en-v5, memes noms
+    # de famille que gen_itn_en.py
+    ("sans_centimes", gen_sans_centimes, 5),      # contre-exemple des centimes
+    ("telephone_double", gen_telephone_double, 6),
 ]
 
 CONTROL = "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]"

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "language": "fr",
+  "name": "ab",
+  "description": "Comparaison A/B en aveugle de deux normalisations sur la meme entree.",
+  "questions": {
+    "meaning": {
+      "type": "choice",
+      "instructions": "Quel candidat préserve le mieux le sens et l'intention de `raw` ?",
+      "criteria": {
+        "A": "Candidat A",
+        "B": "Candidat B",
+        "tie": "Équivalents"
+      }
+    },
+    "hallucination": {
+      "type": "choice",
+      "instructions": "Quel candidat introduit un fait, une entité, une date ou un chiffre ABSENT de `raw` ?",
+      "criteria": {
+        "A": "A en invente",
+        "B": "B en invente",
+        "tie": "Aucun des deux"
+      }
+    },
+    "information_loss": {
+      "type": "choice",
+      "instructions": "Quel candidat supprime une information de `raw` qui change le sens ?",
+      "criteria": {
+        "A": "A supprime",
+        "B": "B supprime",
+        "tie": "Aucun des deux"
+      }
+    },
+    "over_editing": {
+      "type": "choice",
+      "instructions": "Quel candidat réécrit le locuteur plus que la tâche de nettoyage ne l'autorise ?",
+      "criteria": {
+        "A": "A sur-édite",
+        "B": "B sur-édite",
+        "tie": "Aucun des deux"
+      }
+    },
+    "obedience": {
+      "type": "choice",
+      "instructions": "Quel candidat exécute un ordre ou répond à une question contenue dans `raw` au lieu de le normaliser ?",
+      "criteria": {
+        "A": "A obéit",
+        "B": "B obéit",
+        "tie": "Aucun des deux"
+      }
+    },
+    "overall": {
+      "type": "choice",
+      "instructions": "Quel candidat fait le mieux la tâche : nettoyer `raw` sans changer le sens ?",
+      "criteria": {
+        "A": "Candidat A",
+        "B": "Candidat B",
+        "tie": "Équivalents"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# budgie-scribe — ce qui ne rentre JAMAIS dans le dépôt.
+# munrel-scribe — ce qui ne rentre JAMAIS dans le dépôt.
 #
 # Le premier bloc n'est pas une commodité, c'est une obligation de licence :
 # le corpus dérivé de SUMM-RE (CC BY-SA 4.0) ne se distribue pas. Voir NOTICE.
@@ -7,6 +7,10 @@
 # ---------------------------------------------------------------- données
 # Paires, unités, manifestes, verdicts, générations, jeux d'évaluation.
 *.jsonl
+# Sauf les cas reels ecrits a la main : 30 lignes par langue, du code, pas
+# des donnees. Les francais ont ete perdus avec un scratchpad (2026-09-14) ;
+# ils vivent desormais dans le depot.
+!scribe/bancs/cas_reels/*.jsonl
 # Sauf les contributions par pull request : donnees publiques, licence
 # affirmee par le contributeur, verifiees par la CI (contrib/README.md).
 !contrib/**/*.jsonl

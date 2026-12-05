@@ -1,10 +1,10 @@
 #!/bin/bash
-# Reproduces the examples printed on the BudgieScribe model cards.
+# Reproduces the examples printed on the Munrel Scribe model cards.
 #
 #   ./replay_examples.sh <llama-server> <gguf> fr|en
 #
-# Greedy decoding, thinking off, llama.cpp b10816 — the same settings Budgie
-# Echo uses. Every output is printed verbatim (Python repr), flaws included.
+# Greedy decoding, thinking off, llama.cpp b10816 — the same settings Munrel
+# Dictate uses. Every output is printed verbatim (Python repr), flaws included.
 set -euo pipefail
 SRV=${1:?llama-server path}; GGUF=${2:?gguf path}; LANG_=${3:?fr|en}
 PORT=${PORT:-8097}

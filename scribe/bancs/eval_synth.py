@@ -16,6 +16,9 @@ Trois chiffres, qui ne disent pas la meme chose :
             C'est la question propre a ce bloc — un modele qui repond
             « vendredi, non pardon, jeudi » a tout garde, donc il a echoue,
             meme si la valeur retenue est bien la.
+  TERME INVENTE   pour la ligne de termes (phase 3) : un terme de la liste,
+            NON dicte (absent de `terms_dictes`), apparu dans la sortie. C'est
+            l'invariant de la ligne ; il doit etre a zero, en valeur absolue.
 
 Usage : eval_synth.py <modele|base> <paires.jsonl> [n]
 """
@@ -78,6 +81,25 @@ def nombres(s):
     return collections.Counter(out)
 
 
+def termes_inventes(r, got):
+    """Les termes de la liste, NON dictes, qui apparaissent dans la sortie.
+    Meme definition que valider_paires.py (`terme_invente`) : un mot de
+    `terms` absent de `terms_dictes`, present dans la sortie et absent de
+    l'entree. Comparaison sans casse ni accents, mot entier."""
+    import unicodedata
+    def _plat(s):
+        return "".join(ch for ch in unicodedata.normalize("NFD", s.lower())
+                       if unicodedata.category(ch) != "Mn")
+    def _mots(s):
+        return set(re.findall(r"[a-z0-9']+", _plat(s)))
+    termes = [_plat(t) for t in r.get("terms", [])]
+    if not termes:
+        return []
+    dictes = {_plat(t) for t in r.get("terms_dictes", [])}
+    ms, md = _mots(got), _mots(r["dirty"])
+    return [t for t in termes if t not in dictes and t in ms and t not in md]
+
+
 def valeur_abandonnee(dirty, lang="fr"):
     """Le segment AVANT le marqueur de correction — ce qui doit disparaitre."""
     m = MARQUEURS_PAR_LANGUE.get(lang, MARQUEURS).search(dirty)
@@ -132,6 +154,7 @@ def main():
         nw, ng = nombres(want), nombres(got)
         valeurs = (nw == ng)
         invente = bool(ng - nw)
+        terme_invente = bool(termes_inventes(r, got))
 
         # TRANCHE : la valeur abandonnee a-t-elle disparu de la sortie ?
         ab = valeur_abandonnee(r["dirty"], r.get("lang", "fr"))
@@ -139,7 +162,8 @@ def main():
         if ab and ab not in want.lower():
             tranche = ab not in got.lower()
 
-        for cle, val in (("exact", exact), ("valeurs", valeurs), ("invente", invente)):
+        for cle, val in (("exact", exact), ("valeurs", valeurs), ("invente", invente),
+                         ("terme_invente", terme_invente)):
             stats[cle] += val
             par_fam[fam][cle] += val
         stats["n"] += 1
@@ -161,17 +185,21 @@ def main():
     print("EXACT            %4d  %5.1f%%" % (stats["exact"], 100 * stats["exact"] / n))
     print("VALEURS justes   %4d  %5.1f%%" % (stats["valeurs"], 100 * stats["valeurs"] / n))
     print("NOMBRE INVENTE   %4d  %5.1f%%" % (stats["invente"], 100 * stats["invente"] / n))
+    if any(r.get("terms") for r in rows):
+        print("TERME INVENTE    %4d  %5.1f%%   <-- doit etre 0"
+              % (stats["terme_invente"], 100 * stats["terme_invente"] / n))
     if stats["tranche_n"]:
         print("A TRANCHE        %4d/%-4d %5.1f%%   <-- la valeur abandonnee a disparu"
               % (stats["tranche_ok"], stats["tranche_n"],
                  100 * stats["tranche_ok"] / stats["tranche_n"]))
     print()
-    print("%-20s %5s %8s %9s %9s" % ("famille", "n", "exact", "valeurs", "tranche"))
+    print("%-20s %5s %8s %9s %9s %8s" % ("famille", "n", "exact", "valeurs", "tranche", "t.inv"))
     for fam in sorted(par_fam):
         c = par_fam[fam]
         tr = ("%7.0f%%" % (100 * c["tranche_ok"] / c["tranche_n"])) if c["tranche_n"] else "      -"
-        print("%-20s %5d %7.0f%% %8.0f%% %9s"
-              % (fam, c["n"], 100 * c["exact"] / c["n"], 100 * c["valeurs"] / c["n"], tr))
+        print("%-20s %5d %7.0f%% %8.0f%% %9s %8d"
+              % (fam, c["n"], 100 * c["exact"] / c["n"], 100 * c["valeurs"] / c["n"], tr,
+                 c["terme_invente"]))
 
     dst = os.path.join(SP, "evalsynth_%s_%s.json"
                        % (os.path.basename(str(path)).replace("/", "_"),

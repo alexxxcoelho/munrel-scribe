@@ -44,6 +44,7 @@ fichier d'invite ; aucun autre fichier du pipeline ne doit lire SCRIBE_LANG
 directement, il doit passer par l'un des deux.
 """
 import importlib
+import json
 import os
 import sys
 
@@ -100,6 +101,23 @@ def prompt(nom):
             nom = candidat
     with open(os.path.join(PROMPTS, nom), encoding="utf-8") as f:
         return f.read()
+
+
+def pack(nom):
+    """Un pack de questions Jev — `scribe/prompts/jev/<nom>` — en JSON.
+
+    Meme regle de langue que `prompt()` : `SCRIBE_LANG != fr` cherche d'abord
+    la variante `<racine>_<LANG><ext>` (`ab.json` -> `ab_en.json`) et ne
+    retombe sur le fichier francais que s'il manque. Le francais est donc le
+    nom de base ; les deux langues n'existent pas en double.
+    """
+    if LANG != "fr":
+        racine, ext = os.path.splitext(nom)
+        candidat = "%s_%s%s" % (racine, LANG, ext)
+        if os.path.exists(os.path.join(PROMPTS, "jev", candidat)):
+            nom = candidat
+    with open(os.path.join(PROMPTS, "jev", nom), encoding="utf-8") as f:
+        return json.load(f)
 
 
 def travail(*morceaux):

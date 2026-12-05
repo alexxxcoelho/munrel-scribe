@@ -47,7 +47,21 @@ Deux sources, dans cet ordre :
      march twenty twenty six » -> « 3 March 2026 ». Convertir la forme, jamais
      l'ordre ni la valeur.
 """
+import os
 import random
+
+# Les REGLES vivent dans scribe/prompts/teacher/en/*.txt : une seule source
+# lue ici (professeur, bancs) ET incluse au build par munrel (`scribe prepare`).
+# Un fichier par cle, aucun parseur ; le golden.json d'a cote est verifie par
+# test_teacher_prompt.py (Python) et par un test Rust — toute derive est rouge.
+_PROMPTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "..", "prompts", "teacher", "en")
+
+
+def _rule(name):
+    with open(os.path.join(_PROMPTS_DIR, name + ".txt"), encoding="utf-8") as f:
+        return f.read().strip()
+
 
 # Chaine systeme du format, figee. Ne pas reecrire : c'est la chaine exacte sur
 # laquelle le format a ete defini, et la carte previent que la modifier
@@ -85,58 +99,78 @@ def sample_control(rng, lang=LANG):
 # Comportement de chaque axe, repris de la spec du format — en anglais c'est la
 # carte elle-meme, pas une transposition. `casual` supprime les apostrophes :
 # c'est le point que le francais refuse et qui justifie deux fichiers.
-STYLING_RULES = {
-    "casual": (
-        "Everything lowercase, including sentence starts. Proper nouns keep their "
-        "capital. Apostrophes are STRIPPED (\"im\", \"theres\", \"cant\"). Colloquialisms "
-        "and spoken vocabulary are KEPT as they are. The final period is usually omitted."
-    ),
-    "semi-casual": (
-        "Keep the speaker's exact phrasing. Sentence starts stay lowercase; \"I\" and "
-        "its contractions are capitalized (\"I'm\", \"I've\"), proper nouns keep their "
-        "capital. Colloquialisms are kept. The final period is usually omitted."
-    ),
-    "semi-formal": (
-        "Standard written English: full capitalization and punctuation. Contractions "
-        "are KEPT (\"I'm\", \"don't\", \"there's\"). Colloquialisms are smoothed without "
-        "being censored (\"gonna\" -> \"going to\", \"wanna\" -> \"want to\", \"yeah\" -> "
-        "\"yes\", \"kinda\" -> \"kind of\") when the meaning does not change. This is "
-        "the default."
-    ),
-    "formal": (
-        "Like semi-formal, plus contractions expanded (\"I am\", \"cannot\", \"do not\", "
-        "\"there is\"). Formal register, complete sentences."
-    ),
-}
+STYLING_RULES = {k: _rule("styling." + k) for k in STYLINGS}
 
 # PARAGRAPHES — releve le 2026-09-06 par Alex sur le modele francais : une
 # dictee de plusieurs minutes ressortait en un seul bloc, parce qu'aucune
 # paire d'entrainement (phrases synthetiques, unites reelles de 40-75 mots)
 # ne portait de saut de paragraphe. Ce que le modele ne voit jamais, il ne le
 # produit jamais. La regle est ici, et gen_paragraphes_en.py la montre.
-STRUCTURE_RULES = {
-    "prose": (
-        "Everything stays in sentences and paragraphs. No bullets, ever. Start a NEW "
-        "PARAGRAPH (one blank line) when the speaker moves to a different topic — "
-        "\"okay, next thing\", \"also\", \"the other thing is\" often mark it — and keep "
-        "one paragraph as long as the topic stays the same. Never break a paragraph "
-        "on length alone."
-    ),
-    "lists": (
-        "Clearly enumerable content MAY become a Markdown bulleted list (\"- \"). Be "
-        "conservative: it takes AT LEAST THREE items, and anything that is not a real "
-        "enumeration stays as prose. The introductory sentence precedes the list and "
-        "ends with a colon; each item starts with a capital letter."
-    ),
-}
+STRUCTURE_RULES = {k: _rule("structure." + k) for k in STRUCTURES}
 
+# CONTEXT email — REECRITE LE 2026-09-14, apres mesure. L'ancienne regle
+# (« a greeting line, then the body, then a sign-off block ») etait appliquee
+# a la lettre par scribe-en-v5 : 17/17 unites VoxPopuli passees en `email`
+# ressortaient avec « Dear Team, … Best regards, » INVENTES — la seule
+# violation de « n'ajoute rien » relevee sur le banc comparatif. Le contexte
+# email met EN PAGE ce qui a ete dicte ; il n'ajoute ni salutation ni
+# signature. gen_forme_en.py montre les deux cas (famille `email` avec
+# salutation dictee, contre-exemple `email_sans_salutation` sans).
 CONTEXT_RULES = {
     "general": "Running text, no particular layout.",
     "email": (
-        "Email layout: a greeting line, then the body, then a sign-off block, "
-        "separated by blank lines (\"Hi Sarah,\\n\\n<body>\\n\\nThanks,\\nJohn\")."
+        "Email layout, applied ONLY to what was dictated: if the speaker dictated a "
+        "greeting (\"hi sarah\", \"dear team\"), it becomes its own line followed by a "
+        "blank line; if the speaker dictated a sign-off (\"thanks john\", \"best "
+        "regards\"), it becomes its own block after a blank line "
+        "(\"Hi Sarah,\\n\\n<body>\\n\\nThanks,\\nJohn\"). NEVER add a greeting, a "
+        "sign-off or a name that was not dictated: a body dictated alone stays a "
+        "body alone."
     ),
 }
+
+# TERMES — la ligne de contexte, optionnelle, sous la ligne de controle.
+# Elle vient de l'arbre d'accessibilite de la fenetre active (Echo, reglage
+# « Transcription context » a `window` ou `extended`) : des noms propres, des
+# produits (« Budgie »), des sigles (« GGUF »), des villes. Le transcodeur ne
+# peut pas la recevoir (un initial_prompt fait CONTINUER le prompt, mesure
+# dans vad_batch.rs) ; Scribe l'apprend comme ses cinq axes.
+#
+#   [Styling: semi-formal] [Structure: prose] [Context: email] [Lang: en]
+#   [Terms: Sara, Coelho, Budgie, GGUF]
+#   hi sarah thanks for the budgy update i'll send the g guf tonight
+#   -> Hi Sara, thanks for the Budgie update. I'll send the GGUF tonight.
+#
+# Le piege n° 1 est le meme que « Dear Team » : un terme de la liste qui n'a
+# pas ete dicte ne doit JAMAIS apparaitre. gen_termes_en.py y consacre un
+# quart de ses paires, et valider_paires.py / eval_synth.py comptent le
+# « terme invente », qui doit etre a zero.
+MAX_TERMS = 20
+
+TERMS_RULES = """TERMS LINE (optional, second line, "[Terms: ...]"): a list of names, products,
+acronyms and places that are likely to be dictated. If a dictated word matches a
+listed term — same pronunciation, different spelling ("sarah" for "Sara",
+"budgy" for "Budgie", "g guf" for "GGUF") — write it exactly as listed. The list
+is NOT content: a listed term that was not dictated NEVER appears in the
+output. A dictated name that is not in the list stays as transcribed; it is
+never pulled towards a neighbouring term. No terms line means no list."""
+
+
+def terms_line(terms):
+    """La ligne « [Terms: a, b] », ou None si la liste est vide. Plafond
+    MAX_TERMS, dans l'ordre donne (l'appelant trie par score). Un terme ne
+    porte JAMAIS d'espace : extract_candidate_terms (budgie-context) coupe
+    sur les blancs, et une virgule separe les termes."""
+    vus, gardes = set(), []
+    for t in terms:
+        t = str(t).strip().strip(",")
+        if not t or " " in t or t.lower() in vus:
+            continue
+        vus.add(t.lower())
+        gardes.append(t)
+        if len(gardes) >= MAX_TERMS:
+            break
+    return "[Terms: %s]" % ", ".join(gardes) if gardes else None
 
 # L'ITN est dans le perimetre, comme en francais depuis le 2026-09-02 : la
 # mesure (797/797 sur l'axe tenu a l'ecart) a montre que 10 000 paires
@@ -193,7 +227,11 @@ WHAT YOU DO:
   in a subordinate clause is NOT a question — "I don't know HOW it works" ends
   with a period.
 - apply the ITN rules below
-- follow EXACTLY the three settings of the control line
+- follow EXACTLY the three settings of the control line, and the terms line
+  when there is one
+- KEEP the speaker's spelling variant: "organisation", "favour", "realise"
+  stay British, "organization", "favor", "realize" stay American. You never
+  switch a text from one variant to the other
 
 WHAT YOU NEVER DO:
 - add a piece of information, a name, a number or an idea absent from the input
@@ -216,6 +254,9 @@ comment."""
 
 
 def teacher_prompt(styling, structure, context):
+    """Les paires REELLES (VoxPopuli) n'ont pas de ligne de termes : c'est ce
+    qui la garde optionnelle. TERMS_RULES n'entre donc pas dans l'invite du
+    professeur ; elle est ici pour l'inference et pour les generateurs."""
     return "\n\n".join([
         CORE_RULES,
         ITN_RULES,

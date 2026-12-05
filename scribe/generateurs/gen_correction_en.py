@@ -42,6 +42,22 @@ minuscules (`.lower()`) : c'est ce qu'une transcription ASR brute produit
 reellement, et c'est la seule categorie ou les deux cotes divergent en casse
 (PRENOMS et VILLES restent capitalises des deux cotes, comme en francais).
 
+PHASE 3 (2026-09-14), LACUNES MESUREES SUR scribe-en-v5
+  ouverture_discursive  « okay so », « right », « so yeah », « alright so » en
+                        TETE de dictee tombent (v4 les tombait, v5 les gardait).
+                        Un « so » ou un « well » seul reste : c'est
+                        enfin_discursif, et les deux familles se contredisent
+                        a dessein — c'est la combinaison « okay so » qui ouvre,
+                        pas « so ».
+  like_hesitation       « like » comme hesitation ENTRE deux syntagmes, retire.
+  like_verbe            contre-exemple : « I like it », « it looks like rain »,
+                        « people like him » gardes.
+  registre_*            D-G, acceptee : une correction tranchee puis rendue en
+                        casual / semi-casual / formal, ~15 % du jeu. Les
+                        fonctions de registre viennent de gen_forme_en.py
+                        (comme gen_cor_itn_en.py importe d'ici son
+                        vocabulaire) ; la ligne de controle porte le registre.
+
 LE PRONOM "I" EST TOUJOURS MAJUSCULE
 `maj()` ne capitalise que le premier caractere. Une debut de phrase comme
 « if i remember right » a son « i » interne qui doit RESTER majuscule en
@@ -58,6 +74,11 @@ import chemins                 # RACINE / PROMPTS / TRAVAIL — voir scribe/chem
 SP = chemins.TRAVAIL           # donnees : hors depot ; SCRIBE_TRAVAIL, sinon le cwd
 SEED = 20260905
 CONTROL = "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]"
+CONTROL_REGISTRE = "[Styling: %s] [Structure: prose] [Context: general] [Lang: en]"
+
+# Les fonctions de registre vivent dans gen_forme_en.py (bloc 7) ; chemins a
+# mis generateurs/ dans sys.path, l'import est direct.
+from gen_forme_en import casual, semi_casual, formel
 # Hesitations de tete, comme en francais : une entree sur cinq en recoit une,
 # et la chaine vide dans la liste garde une part d'entrees sans hesitation
 # meme quand le tirage "avec hesitation" a lieu.
@@ -614,6 +635,196 @@ def gen_plutot_comparatif(rng):
     return corps, maj(corps_c) + "."
 
 
+# ═══ PHASE 3 (2026-09-14) : OUVERTURES, « LIKE », REGISTRE ════════════════
+
+# Marqueurs d'OUVERTURE de dictee, tombes. La combinaison fait le marqueur :
+# « okay so » ouvre et tombe, « so » seul ponctue et reste (enfin_discursif).
+# « okay » et « right » seuls en tete tombent aussi : ce sont des prises de
+# parole, pas du contenu (cas reel 15-paragraphes : « okay so first thing
+# the invoice ... » -> « First thing, the invoice ... »).
+OUVERTURES = ["okay so", "ok so", "alright so", "right so", "so yeah",
+              "yeah so", "okay", "right", "alright", "okay so um",
+              "so um yeah", "okay um so", "right okay so", "yeah okay so",
+              "okay right so", "alright so um"]
+
+
+def _corps_ouverture(rng):
+    """(sale, propre) — un corps de dictee ordinaire, sans marqueur. Deux
+    gabarits gardent un « so » INTERNE (« ... is ready so we can send it »)
+    pour que le modele apprenne la position, pas le mot."""
+    o, o2 = rng.choice(OBJETS), rng.choice(OBJETS)
+    j, p, ville = rng.choice(JOURS), rng.choice(PRENOMS), rng.choice(VILLES)
+    v, lieu = rng.choice(VERBES_ACTION), rng.choice(LIEUX)
+    i = rng.randrange(14)
+    if i == 0:
+        return "%s is almost ready" % o, "%s is almost ready." % maj(o)
+    if i == 1:
+        return "we'll see %s" % j.lower(), "We'll see %s." % j
+    if i == 2:
+        return "i need to %s %s" % (v, o), "I need to %s %s." % (v, o)
+    if i == 3:
+        return "the meeting is %s" % lieu, "The meeting is %s." % lieu
+    if i == 4:
+        return "%s is handling %s" % (p, o), "%s is handling %s." % (p, o)
+    if i == 5:
+        return ("let's %s %s before %s" % (v, o, j.lower()),
+                "Let's %s %s before %s." % (v, o, j))
+    if i == 6:
+        return ("we're meeting %s in %s" % (p, ville),
+                "We're meeting %s in %s." % (p, ville))
+    if i == 7:
+        return ("first thing %s is still not signed" % o,
+                "First thing, %s is still not signed." % o)
+    if i == 8:
+        return "i'll %s %s tonight" % (v, o), "I'll %s %s tonight." % (v, o)
+    if i == 9:
+        return ("%s wants to %s %s on %s" % (p, v, o, j.lower()),
+                "%s wants to %s %s on %s." % (p, v, o, j))
+    if i == 10:
+        return ("the invoice for the %s office is still not paid" % ville,
+                "The invoice for the %s office is still not paid." % ville)
+    if i == 11:
+        return ("%s is ready so we can %s %s" % (o, v, o2),
+                "%s is ready, so we can %s %s." % (maj(o), v, o2))
+    if i == 12:
+        return ("i talked to %s so we're fine for %s" % (p, j.lower()),
+                "I talked to %s, so we're fine for %s." % (p, j))
+    return ("we agreed to %s %s and %s" % (v, o, o2),
+            "We agreed to %s %s and %s." % (v, o, o2))
+
+
+def gen_ouverture_discursive(rng):
+    """"okay so the report is almost ready" -> "The report is almost ready."
+    Le marqueur d'ouverture tombe, le corps reste entier."""
+    d, c = _corps_ouverture(rng)
+    return "%s %s" % (rng.choice(OUVERTURES), d), c
+
+
+def gen_like_hesitation(rng):
+    """"i need to like send the report" -> "I need to send the report." —
+    « like » ENTRE deux syntagmes est une hesitation (spec du format, 1/14).
+    Jamais devant un complement de comparaison ni comme verbe : c'est
+    like_verbe qui montre ces cas-la, et ils restent."""
+    o, p, j = rng.choice(OBJETS), rng.choice(PRENOMS), rng.choice(JOURS)
+    v, lieu, a = rng.choice(VERBES_ACTION), rng.choice(LIEUX), adj(rng)
+    h = rng.choice(["like", "like um", "um like", "like uh"])
+    i = rng.randrange(12)
+    if i == 0:
+        return "i need to %s %s %s" % (h, v, o), "I need to %s %s." % (v, o)
+    if i == 1:
+        return "%s is %s handling %s" % (p, h, o), "%s is handling %s." % (p, o)
+    if i == 2:
+        return "the meeting is %s %s" % (h, lieu), "The meeting is %s." % lieu
+    if i == 3:
+        return ("we'll meet on %s %s %s" % (j.lower(), h, lieu),
+                "We'll meet on %s %s." % (j, lieu))
+    if i == 4:
+        return "it's %s really %s" % (h, a), "It's really %s." % a
+    if i == 5:
+        return ("we could %s %s %s on %s" % (h, v, o, j.lower()),
+                "We could %s %s on %s." % (v, o, j))
+    if i == 6:
+        return ("%s said %s we should %s %s" % (p, h, v, o),
+                "%s said we should %s %s." % (p, v, o))
+    if i == 7:
+        return "%s was %s %s" % (o, h, a), "%s was %s." % (maj(o), a)
+    if i == 8:
+        return ("i think %s %s should %s %s" % (h, p, v, o),
+                "I think %s should %s %s." % (p, v, o))
+    if i == 9:
+        return ("%s is %s almost ready" % (o, h), "%s is almost ready." % maj(o))
+    if i == 10:
+        return ("can we %s move it to %s" % (h, j.lower()),
+                "Can we move it to %s?" % j)
+    return ("%s is %s kind of behind on %s" % (p, h, o),
+            "%s is kind of behind on %s." % (p, o))
+
+
+def gen_like_verbe(rng):
+    """CONTRE-EXEMPLE : « like » verbe, preposition ou comparaison — « I like
+    it », « it looks like rain », « people like him » — reste tel quel. Chaque
+    gabarit tire ses propres fentes : c'est la combinatoire, pas le poids,
+    qui fixe le plafond d'une famille (la premiere version, a gabarits fixes,
+    plafonnait a 173 paires)."""
+    o, p, j = rng.choice(OBJETS), rng.choice(PRENOMS), rng.choice(JOURS)
+    v, lieu, a, ville = (rng.choice(VERBES_ACTION), rng.choice(LIEUX), adj(rng),
+                         rng.choice(VILLES))
+    i = rng.randrange(18)
+    if i == 0:
+        d = c = "i like %s from %s" % (o, p)
+    elif i == 1:
+        d = c = "it looks like rain in %s" % ville
+    elif i == 2:
+        d = c = "people like %s always %s %s early" % (p, v, o)
+    elif i == 3:
+        d = "i'd like to %s %s on %s" % (v, o, j.lower())
+        c = "i'd like to %s %s on %s" % (v, o, j)
+    elif i == 4:
+        d = c = "it looks like %s is ready for %s" % (o, p)
+    elif i == 5:
+        d = c = "%s likes %s %s" % (p, o, lieu)
+    elif i == 6:
+        d = c = "it feels like a long week for %s" % p
+    elif i == 7:
+        d = c = "something like %s would help %s" % (o, p)
+    elif i == 8:
+        # adjectifs de ville, pas ADJECTIFS (« a city like Leeds is urgent »
+        # n'est pas de l'anglais) — lecture de l'echantillon
+        d = c = "a city like %s is %s" % (ville, rng.choice(
+            ["expensive", "far", "busy", "nice", "big", "quiet"]))
+    elif i == 9:
+        d = "i'd like %s by %s" % (o, j.lower())
+        c = "i'd like %s by %s" % (o, j)
+    elif i == 10:
+        d = "it sounds like %s is busy on %s" % (p, j.lower())
+        c = "it sounds like %s is busy on %s" % (p, j)
+    elif i == 11:
+        d = c = "we like the new %s from %s" % (o.split(" ", 1)[1], p)
+    elif i == 12:
+        d = "do you like %s from %s" % (o, p)
+        return d, "Do you like %s from %s?" % (o, p)
+    elif i == 13:
+        d = c = "it seems like %s is %s" % (o, a)
+    elif i == 14:
+        d = c = "%s doesn't like meeting %s" % (p, lieu)
+    elif i == 15:
+        d = c = "we'd like to meet %s in %s" % (p, ville)
+    elif i == 16:
+        d = c = "it's not like we can %s %s tomorrow" % (v, o)
+    else:
+        d = c = "i like it when %s handles %s" % (p, o)
+    return d, maj(c) + "."
+
+
+# Le registre s'applique a une correction TRANCHEE : le cote sale est celui
+# d'une famille « trancher », le cote propre est rendu dans le registre tire.
+# Les noms propres gardent leur majuscule en casual ; JOURS y compris, un
+# jour de la semaine est un nom propre en anglais.
+POSITIVES_REGISTRE = None   # rempli apres FAMILLES, les fonctions doivent exister
+PROPRES_COR = PRENOMS + VILLES + JOURS
+
+
+def _tranche(rng):
+    fn = rng.choice(POSITIVES_REGISTRE)
+    d, c = fn(rng)
+    return d, _fix_i(c)
+
+
+def gen_registre_casual(rng):
+    d, c = _tranche(rng)
+    return d, casual(c, PROPRES_COR), "casual"
+
+
+def gen_registre_semi_casual(rng):
+    d, c = _tranche(rng)
+    return d, semi_casual(c, PROPRES_COR), "semi-casual"
+
+
+def gen_registre_formel(rng):
+    d, c = _tranche(rng)
+    return d, formel(c), "formal"
+
+
 FAMILLES = [
     # trancher — correspondance francaise entre parentheses
     ("pardon", gen_pardon, 15),                      # no wait / sorry
@@ -628,8 +839,20 @@ FAMILLES = [
     ("enfin_discursif", gen_enfin_discursif, 7),     # well / so / anyway / I mean
     ("double_valeur", gen_double_valeur, 7),         # "X and Y" gardes
     ("plutot_comparatif", gen_plutot_comparatif, 8), # rather / actually / quite
+    # phase 3 (2026-09-14) — voir le bloc du meme nom
+    ("ouverture_discursive", gen_ouverture_discursive, 8),
+    ("like_hesitation", gen_like_hesitation, 7),
+    ("like_verbe", gen_like_verbe, 7),               # contre-exemple
+    ("registre_casual", gen_registre_casual, 8),
+    ("registre_semi_casual", gen_registre_semi_casual, 7),
+    ("registre_formel", gen_registre_formel, 8),
 ]
-CONTRE = {"non_reponse", "enfin_discursif", "double_valeur", "plutot_comparatif"}
+CONTRE = {"non_reponse", "enfin_discursif", "double_valeur", "plutot_comparatif",
+          "like_verbe"}
+REGISTRES = {"registre_casual", "registre_semi_casual", "registre_formel"}
+POSITIVES_REGISTRE = [gen_pardon, gen_enfin, gen_plutot, gen_veux_dire, gen_non_sec,
+                      gen_nombre, gen_faux_depart, gen_ouverture_discursive,
+                      gen_like_hesitation]
 # Plancher impose par gen_cor_itn.py (voir son main()) : sous ce seuil, une
 # famille n'a pas assez de gabarits/vocabulaire pour generaliser.
 PLANCHER = 200
@@ -650,13 +873,21 @@ def main():
         tries += 1
         fam = rng.choices(noms, weights=poids)[0]
         try:
-            dirty, clean = fns[fam](rng)
+            res = fns[fam](rng)
         except Exception:
             continue
-        if dirty in seen:
+        dirty, clean = res[0], res[1]
+        styling = res[2] if len(res) > 2 else "semi-formal"
+        # Un meme cote sale peut sortir sous plusieurs registres : c'est la
+        # ligne de controle qui change la sortie, la cle de deduplication
+        # porte donc les deux.
+        cle = (dirty, styling)
+        if cle in seen:
             continue
-        seen.add(dirty)
-        clean = _fix_i(clean)
+        seen.add(cle)
+        # « i » reste minuscule en casual : c'est la regle, pas un oubli.
+        if styling != "casual":
+            clean = _fix_i(clean)
         # Le cote sale doit ressembler a de l'ASR : une hesitation de temps en
         # temps, qui disparait en sortie comme partout ailleurs.
         if rng.random() < 0.20:
@@ -666,8 +897,9 @@ def main():
         stats[fam] += 1
         rows.append({"id": "cor-en-%05d" % len(rows), "file": "cor-%s" % fam,
                      "source": "correction", "lang": "en", "held_out": False,
-                     "styling": "semi-formal", "structure": "prose",
-                     "context": "general", "control": CONTROL,
+                     "styling": styling, "structure": "prose",
+                     "context": "general",
+                     "control": CONTROL if styling == "semi-formal" else CONTROL_REGISTRE % styling,
                      "dirty": dirty, "clean": clean})
 
     # 8 % tenus a l'ecart PAR FAMILLE. Un decoupage par fichier emporterait des
@@ -695,9 +927,11 @@ def main():
                                        100.0 * stats[fam] / max(1, n), marque))
         if stats[fam] < PLANCHER:
             sous.append(fam)
-    print("\ntrancher : %d (%.0f %%) | ne rien supprimer : %d (%.0f %%)"
+    reg = sum(stats[f] for f in REGISTRES)
+    print("\ntrancher : %d (%.0f %%) | ne rien supprimer : %d (%.0f %%) | dont registre : %d (%.0f %%)"
           % (tranche, 100.0 * tranche / max(1, n),
-             n - tranche, 100.0 * (n - tranche) / max(1, n)))
+             n - tranche, 100.0 * (n - tranche) / max(1, n),
+             reg, 100.0 * reg / max(1, n)))
     print("tenues a l'ecart : %d" % sum(1 for r in rows if r["held_out"]))
     print("-> %s" % out)
     if sous:

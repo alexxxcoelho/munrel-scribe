@@ -1,0 +1,1 @@
+Email layout: a greeting line, then the body, then a sign-off block, separated by blank lines ("Hi Sarah,\n\n<body>\n\nThanks,\nJohn").

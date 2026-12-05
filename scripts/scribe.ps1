@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Pilote budgie-scribe depuis Windows. Aucun WSL, aucun bash.
+  Pilote munrel-scribe depuis Windows. Aucun WSL, aucun bash.
 
 .DESCRIPTION
   Tout le pipeline tourne nativement sur Windows :
@@ -211,7 +211,7 @@ function Invoke-Gguf {
   # la langue viennent du run.json du modele.
   $run = Join-Path $src 'run.json'
   $profil = if (Test-Path $run) { (Get-Content $run -Raw | ConvertFrom-Json).profil } else { 'nano' }
-  $depot = @{ nano = 'BudgieScribe-Nano'; mini = 'BudgieScribe-Mini'; standard = 'BudgieScribe'; large = 'BudgieScribe-Large' }[$profil]
+  $depot = @{ nano = 'MunrelScribe-Nano'; mini = 'MunrelScribe-Mini'; standard = 'MunrelScribe'; large = 'MunrelScribe-Large' }[$profil]
   $lang = if ($env:SCRIBE_LANG) { $env:SCRIBE_LANG } else { 'fr' }
   Info "Pour publier (hf auth login une fois, token write sur flowcorp-ch) :"
   Info ("  hf upload flowcorp-ch/{0} `"{1}`" {0}-{2}-{3}.gguf" -f $depot, $q, $lang, $Quant)

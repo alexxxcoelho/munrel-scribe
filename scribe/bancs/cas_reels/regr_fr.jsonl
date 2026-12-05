@@ -1,0 +1,12 @@
+{"id": "r1", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "c'est à neuf heures pour trois cents euros", "attendu": "C'est à 9h pour 300 euros."}
+{"id": "r2", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "vingt-cinq pour cent de deux mille euros", "attendu": "25 % de 2 000 euros."}
+{"id": "r3", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "appelle-moi au zéro six douze trente-quatre cinquante-six soixante-dix-huit à quinze heures quinze", "attendu": "Appelle-moi au 06 12 34 56 78 à 15h15."}
+{"id": "r4", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "le trois mars deux mille vingt-six à dix heures", "attendu": "Le 3 mars 2026 à 10h."}
+{"id": "r5", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "deux mille cinq personnes et trois cent cinquante voitures", "attendu": "2 005 personnes et 350 voitures."}
+{"id": "r6", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "douze cents euros le trois mars", "attendu": "1 200 euros le 3 mars."}
+{"id": "r7", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "deux heures et demie et cinq heures moins le quart", "attendu": "2h30 et 4h45."}
+{"id": "r8", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "ils ont accepté les mille deux cents euros par mois qu'on proposait pour le bail", "attendu": "Ils ont accepté les 1 200 euros par mois qu'on proposait pour le bail."}
+{"id": "r9", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "dix-sept mille huit cent dix-neuf euros", "attendu": "17 819 euros."}
+{"id": "r10", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "zéro six deux fois trois trente-quatre soixante-huit douze", "attendu": "06 33 34 68 12."}
+{"id": "r11", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "vingt-trois mille quatre cent cinquante euros pour le trois mars deux mille vingt-six", "attendu": "23 450 euros pour le 3 mars 2026."}
+{"id": "r12", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]", "dirty": "envoie ça à support arobase example point org avant le huit juin", "attendu": "Envoie ça à support@example.org avant le 8 juin."}

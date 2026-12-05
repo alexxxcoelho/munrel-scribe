@@ -1,41 +1,36 @@
-NOTICE — BudgieScribe
-=====================
+NOTICE — Munrel Scribe
+======================
 
-BudgieScribe is a family of transcript normalizers for speech-to-text output,
-one model per language, built by Budgie (gobudgie.com) and shipped in Budgie
-Echo. This file lists the attributions required or offered for the resources
-used to build and train the distributed models, and restates the one
-additional licensing term on the weights. LICENSE-MODEL is the controlling
-legal document for the weights; LICENSE (Apache 2.0) covers the code.
+Munrel Scribe is a set of transcript normalizers for speech-to-text output,
+one model per language, built by Munrel (https://munrel.com) and used by Munrel
+Dictate. This file lists the attributions required or offered for the
+resources used to build the distributed models. LICENSE-MODEL (the Munrel
+Scribe Model Licence) is the controlling legal document for the weights; the
+code in https://github.com/alexxxcoelho/munrel-scribe is Apache 2.0 (its
+LICENSE file).
 
-
--------------------------------------------------------------------------------
-0. Naming term (weights)
--------------------------------------------------------------------------------
-
-Any use, distribution, or integration of this model, whether unmodified or as
-part of a derivative work or product, must continue to identify it by its
-original name, "BudgieScribe" by "Budgie", using that exact capitalization.
-
-This restates an additional term found in LICENSE-MODEL, which controls.
+Weights published before the Munrel Scribe Model Licence, under the Apache
+License 2.0, remain under Apache 2.0 for those exact files.
 
 
 -------------------------------------------------------------------------------
-1. Personal data — what the distributed models do NOT contain
+0. Attribution (weights)
 -------------------------------------------------------------------------------
 
-The distributed models are trained EXCLUSIVELY on the public corpora listed
-below and on synthetic pairs generated deterministically by the scripts in
-this repository.
+Every use of the weights outside the official Munrel apps must credit them as
+"Scribe by Munrel", with a link to LICENSE-MODEL. This restates section 6 of
+LICENSE-MODEL, which controls.
 
-They contain NO personal data: no surname, postal address, phone number,
-e-mail address or bank identifier of a real person. The dictations of Budgie's
-own users, including those of the author, were removed from the training mix
-before any model intended for distribution was trained. A normalizer is, by
-construction, the architecture most likely to regurgitate its corpus;
-excluding personal dictations removes the question instead of bounding it.
-Every data set that enters a training mix is scanned by
-`scribe/pipeline/pii_scan.py`; every contribution is scanned again in CI.
+
+-------------------------------------------------------------------------------
+1. Training data
+-------------------------------------------------------------------------------
+
+[TO BE COMPLETED BY THE MAINTAINER] The full description of the training data
+(every source, collection method, consent basis, synthetic data, and whether
+any user dictation was used) belongs in the model card. The sections below
+attribute the public corpora that were used; they do not claim to be the
+complete list of sources.
 
 
 -------------------------------------------------------------------------------
@@ -49,7 +44,7 @@ Every data set that enters a training mix is scanned by
   License     Creative Commons Attribution-ShareAlike 4.0 International
               (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
 
-BudgieScribe-fr was trained, in part, on transcripts and audio segments from
+Scribe (French) was trained, in part, on transcripts and audio segments from
 the SUMM-RE corpus produced by LINAGORA within project ANR-20-CE23-0017,
 distributed under CC BY-SA 4.0.
 
@@ -80,7 +75,7 @@ court. Downstream integrators should be aware of it.
               The source recordings fall under the European Parliament legal
               notice: https://www.europarl.europa.eu/legal-notice/en/
 
-BudgieScribe-en was trained, in part, on 2,003 dictation-sized units cut from
+Scribe (English) was trained, in part, on 2,003 dictation-sized units cut from
 3,595 English VoxPopuli utterances, transcribed by an ASR engine, and on
 synthetic pairs generated deterministically. CC0 imposes no obligation; this
 attribution is voluntary. The derived corpus stays local, by the same project
@@ -99,12 +94,12 @@ Citation requested by the authors:
 
   Base model      Qwen/Qwen3-0.6B — Apache License 2.0
                   https://huggingface.co/Qwen/Qwen3-0.6B
-                  BudgieScribe is a full supervised fine-tune of this model.
+                  Scribe Nano is a full supervised fine-tune of this model.
 
   Inference       llama.cpp — MIT License
                   https://github.com/ggml-org/llama.cpp
                   The GGUF files were produced with llama.cpp release b10816
-                  and are served by the same release inside Budgie Echo.
+                  and are served by the same release inside the Munrel apps.
 
   num2words       LGPL-2.1 — used only by the offline synthetic-pair
                   generators to spell numbers out in words. Never embedded in

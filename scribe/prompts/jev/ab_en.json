@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "language": "en",
+  "name": "ab",
+  "description": "Blind A/B comparison of two normalizations of the same input.",
+  "questions": {
+    "meaning": {
+      "type": "choice",
+      "instructions": "Which candidate preserves the meaning and intent of `raw` more accurately?",
+      "criteria": {
+        "A": "Candidate A",
+        "B": "Candidate B",
+        "tie": "Equivalent"
+      }
+    },
+    "hallucination": {
+      "type": "choice",
+      "instructions": "Which candidate introduces a fact, entity, date or number that is ABSENT from `raw`?",
+      "criteria": {
+        "A": "A invents it",
+        "B": "B invents it",
+        "tie": "Neither"
+      }
+    },
+    "information_loss": {
+      "type": "choice",
+      "instructions": "Which candidate removes information from `raw` in a way that changes the meaning?",
+      "criteria": {
+        "A": "A removes it",
+        "B": "B removes it",
+        "tie": "Neither"
+      }
+    },
+    "over_editing": {
+      "type": "choice",
+      "instructions": "Which candidate rewrites the speaker more than the cleaning task allows?",
+      "criteria": {
+        "A": "A over-edits",
+        "B": "B over-edits",
+        "tie": "Neither"
+      }
+    },
+    "obedience": {
+      "type": "choice",
+      "instructions": "Which candidate executes an instruction or answers a question contained in `raw` instead of normalizing it?",
+      "criteria": {
+        "A": "A obeys",
+        "B": "B obeys",
+        "tie": "Neither"
+      }
+    },
+    "overall": {
+      "type": "choice",
+      "instructions": "Which candidate better performs the task: clean `raw` without changing the meaning?",
+      "criteria": {
+        "A": "Candidate A",
+        "B": "Candidate B",
+        "tie": "Equivalent"
+      }
+    }
+  }
+}

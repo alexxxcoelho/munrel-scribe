@@ -41,6 +41,15 @@ def adj_call(user, retries=3):
                      {"role": "user", "content": user}],
         "temperature": 0,
         "response_format": {"type": "json_object"},
+        # SANS CECI, GEMMA REFLECHIT AVANT CHAQUE VERDICT. Le professeur
+        # (make_pairs_v2.call) et le QC (qc_pass) coupaient la pensee ; l'arbitre
+        # ne le faisait pas, et personne ne l'a vu sur les 61 arbitrages
+        # anglais. Sur les 1 046 francais du 2026-09-15 : p50 37 tokens par
+        # verdict, p90 871, max 6 058 — 48 s par verdict, 3,5 h d'arbitrage au
+        # lieu de 15 min. Meme piege que le brief anglais, quatrieme rappel.
+        "max_tokens": 400,
+        "chat_template_kwargs": {"enable_thinking": False},
+        "reasoning_effort": "none",
     }).encode("utf-8")
     last = None
     entetes = {"Content-Type": "application/json"}

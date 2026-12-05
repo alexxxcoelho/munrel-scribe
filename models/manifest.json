@@ -1,47 +1,34 @@
 {
-  "$comment": "One entry per published family. The bytes live on the Hub: the training machine uploads each GGUF into the family's repo (`hf upload flowcorp-ch/<repo> <local.gguf> <published name>`), then lists it here with its SHA-256. `source` is where the CI re-downloads the file to verify it; when omitted it is the Hub file itself (https://huggingface.co/<ns>/<repo>/resolve/main/<file>). The card, license, notice and this entry are published only if the bytes on the Hub match the hash in the commit.",
+  "$comment": "One entry per published Hub repository: Munrel Scribe Nano, one repository per language. The bytes live on the Hub: the training machine uploads each GGUF into its repo (`hf upload flowcorp-ch/<repo> <local.gguf> <published name>`), then lists it here with its SHA-256. `source` is where the CI re-downloads the file to verify it; when omitted it is the Hub file itself (https://huggingface.co/<ns>/<repo>/resolve/main/<file>). The card, licence, notice and this entry are published only if the bytes on the Hub match the hash in the commit.",
   "namespace": "flowcorp-ch",
   "families": {
-    "Nano": {
-      "repo": "BudgieScribe-Nano",
+    "Nano-fr": {
+      "repo": "MunrelScribe-Nano-fr",
       "profile": "nano",
       "base": "Qwen/Qwen3-0.6B",
-      "card": "hf/BudgieScribe-Nano/README.md",
+      "card": "hf/MunrelScribe-Nano/README.md",
       "files": {
         "fr": {
-          "file": "BudgieScribe-Nano-fr-Q4_K_M.gguf",
+          "file": "MunrelScribe-Nano-fr-Q4_K_M.gguf",
           "build": "scribe-v9",
           "sha256": "5df4ab0d5a1a481c90cfd21a621b68d47f09600651438549c7605aa8ffb28463",
           "bytes": 396704576
-        },
+        }
+      }
+    },
+    "Nano-en": {
+      "repo": "MunrelScribe-Nano-en",
+      "profile": "nano",
+      "base": "Qwen/Qwen3-0.6B",
+      "card": "hf/MunrelScribe-Nano/README.md",
+      "files": {
         "en": {
-          "file": "BudgieScribe-Nano-en-Q4_K_M.gguf",
+          "file": "MunrelScribe-Nano-en-Q4_K_M.gguf",
           "build": "scribe-en-v7",
           "sha256": "02b3eb0b385d54a5c2fbe5c4a29c144fee9196972a22eef5d4659120147f49b5",
           "bytes": 396704576
         }
       }
-    },
-    "Mini": {
-      "repo": "BudgieScribe-Mini",
-      "profile": "mini",
-      "base": "Qwen/Qwen3-1.7B",
-      "card": "hf/BudgieScribe-Mini/README.md",
-      "files": {}
-    },
-    "Standard": {
-      "repo": "BudgieScribe",
-      "profile": "standard",
-      "base": "Qwen/Qwen3-4B",
-      "card": "hf/BudgieScribe/README.md",
-      "files": {}
-    },
-    "Large": {
-      "repo": "BudgieScribe-Large",
-      "profile": "large",
-      "base": "Qwen/Qwen3-8B",
-      "card": "hf/BudgieScribe-Large/README.md",
-      "files": {}
     }
   }
 }

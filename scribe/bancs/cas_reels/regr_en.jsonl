@@ -1,0 +1,7 @@
+{"id": "r1", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]", "dirty": "it's at nine for three hundred dollars", "attendu": "It's at 9 for $300."}
+{"id": "r2", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]", "dirty": "twenty five percent of two thousand euros", "attendu": "25% of €2,000."}
+{"id": "r3", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]", "dirty": "call me on oh seven nine one two three four five six seven eight at three fifteen pm", "attendu": "Call me on 07912 345678 at 3:15pm."}
+{"id": "r4", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]", "dirty": "the third of march twenty twenty six at ten a m", "attendu": "3 March 2026 at 10am."}
+{"id": "r5", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]", "dirty": "two thousand and five people and three hundred and fifty cars", "attendu": "2,005 people and 350 cars."}
+{"id": "r6", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]", "dirty": "twelve hundred dollars on march third", "attendu": "$1,200 on March 3."}
+{"id": "r7", "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]", "dirty": "half past two and quarter to five", "attendu": "2:30 and 4:45."}

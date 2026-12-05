@@ -1,9 +1,9 @@
-# Publishes BudgieScribe to the Hugging Face Hub — no HF_TOKEN secret.
+# Publishes Munrel Scribe to the Hugging Face Hub — no HF_TOKEN secret.
 #
 # Authentication is a Trusted Publisher (OIDC): each job proves it is *this*
 # workflow, on *this* repo and branch, and receives a one-hour token scoped to
 # one Hub repo. Configure it once per Hub repo, under Settings → Trusted
-# Publishers: provider GitHub Actions, repository <owner>/budgie-scribe,
+# Publishers: provider GitHub Actions, repository <owner>/munrel-scribe,
 # branch main, workflow publish.yml. A repo without a publisher entry makes
 # its job fail with `invalid_grant`, nothing else is affected.
 #
@@ -36,7 +36,7 @@ on:
   workflow_dispatch:
     inputs:
       family:
-        description: "One family (Nano, Mini, Standard, Large) or empty for all"
+        description: "One entry of models/manifest.json (Nano-fr, Nano-en) or empty for all"
         required: false
         default: ""
 
@@ -111,12 +111,12 @@ jobs:
       - name: Regenerate the held-out sets (deterministic) and scan for PII
         run: |
           python scribe/bancs/exporter_heldout.py out/eval
-          cp hf/BudgieScribe-eval/README.md out/eval/README.md
-      - name: Upload to datasets/flowcorp-ch/BudgieScribe-eval
+          cp hf/MunrelScribe-eval/README.md out/eval/README.md
+      - name: Upload to datasets/flowcorp-ch/MunrelScribe-eval
         env:
-          HF_OIDC_RESOURCE: datasets/flowcorp-ch/BudgieScribe-eval
+          HF_OIDC_RESOURCE: datasets/flowcorp-ch/MunrelScribe-eval
         run: |
-          hf upload flowcorp-ch/BudgieScribe-eval out/eval . --type dataset \
+          hf upload flowcorp-ch/MunrelScribe-eval out/eval . --type dataset \
             --commit-message "Held-out sets from ${GITHUB_SHA::7}"
 
   # Contributed pairs, once merged, are mirrored into their own PUBLIC dataset.
@@ -138,15 +138,15 @@ jobs:
       - name: Assemble the public contribution dataset
         run: |
           mkdir -p out/contrib-dataset/contrib/fr out/contrib-dataset/contrib/en
-          cp hf/BudgieScribe-contrib/README.md out/contrib-dataset/README.md
+          cp hf/MunrelScribe-contrib/README.md out/contrib-dataset/README.md
           find contrib/fr -maxdepth 1 -type f -name '*.jsonl' ! -name 'exemple-*.jsonl' \
             -exec cp {} out/contrib-dataset/contrib/fr/ \;
           find contrib/en -maxdepth 1 -type f -name '*.jsonl' ! -name 'example-*.jsonl' \
             -exec cp {} out/contrib-dataset/contrib/en/ \;
-      - name: Mirror to datasets/flowcorp-ch/BudgieScribe-contrib
+      - name: Mirror to datasets/flowcorp-ch/MunrelScribe-contrib
         env:
-          HF_OIDC_RESOURCE: datasets/flowcorp-ch/BudgieScribe-contrib
+          HF_OIDC_RESOURCE: datasets/flowcorp-ch/MunrelScribe-contrib
         run: |
-          hf upload flowcorp-ch/BudgieScribe-contrib out/contrib-dataset . --type dataset \
+          hf upload flowcorp-ch/MunrelScribe-contrib out/contrib-dataset . --type dataset \
             --delete "contrib/*" \
             --commit-message "contrib/ from ${GITHUB_SHA::7}"

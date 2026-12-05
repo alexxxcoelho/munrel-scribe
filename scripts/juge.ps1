@@ -118,7 +118,7 @@ function Invoke-Demarrer {
 function Invoke-Arreter {
   # On n'arrete QUE le serveur qui ecoute sur notre port. D'autres llama-server
   # tournent sur cette machine et ne nous appartiennent pas : celui de LM
-  # Studio, et depuis le 2026-09-05 celui que Budgie lance lui-meme
+  # Studio, et depuis le 2026-09-05 celui que Munrel lance lui-meme
   # (resources\scribe-runtime\llama-server.exe, dans l'instance de dev
   # d'Alex). Un Stop-Process sur le nom les tuerait tous.
   $pid_ = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |

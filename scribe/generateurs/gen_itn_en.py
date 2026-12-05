@@ -48,6 +48,13 @@ Comme en francais : aucun fragment n'est tire deux fois (un seul dirty/clean
 par valeur), 8 % tenus a l'ecart PAR FAMILLE, et les NOMS DE FAMILLE ainsi que
 le prefixe du champ file sont IDENTIQUES au francais -- c'est valider_paires.py
 qui l'exige (voir sa liste `contre` codee en dur).
+
+PHASE 3 (2026-09-14) -- deux familles pour deux lacunes MESUREES sur
+scribe-en-v5 (banc comparatif, notes d'entrainement §0.22) : `sans_centimes` ("seventeen
+thousand eight hundred and nineteen pounds" sortait en £17,800.19) et
+`telephone_double` (32/36 sur les "double"/"triple", trop peu de cas pour
+mesurer). Les commentaires au-dessus de chaque generateur disent ce que la
+mesure a montre et ce que la famille y repond.
 """
 import collections, json, os, random, sys
 from num2words import num2words
@@ -574,6 +581,33 @@ def gen_pourcent(rng):
 DIGIT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 
 
+def dire_run(run, w):
+    """Une suite de `run` chiffres identiques, dite en entier. Jusqu'au
+    2026-09-15 tout run >= 3 se disait « triple » : quatre, cinq ou six
+    chiffres identiques perdaient les suivants, et la paire devenait
+    IMPOSSIBLE — le cote sale ne portait plus le numero. C'etait l'unique
+    cause des 4/36 puis 9/52 rates de la famille telephone (v5, v6) : le
+    modele ne pouvait pas deviner un chiffre que la dictee n'a jamais dit.
+    Trouve en lisant les fautes, pas les compteurs : « triple three » attendu
+    « 3333 ». Dire un run de 4 « double X double X », de 5 « triple X double
+    X », de 6 « triple X triple X » : c'est ce qu'un locuteur ferait."""
+    out = []
+    while run > 0:
+        if run == 4:
+            out.extend(["double %s" % w, "double %s" % w])
+            break
+        if run >= 3:
+            out.append("triple %s" % w)
+            run -= 3
+        elif run == 2:
+            out.append("double %s" % w)
+            run = 0
+        else:
+            out.append(w)
+            run = 0
+    return out
+
+
 def dire_chiffres(chiffres, oh_premier=False):
     """"double trois" / "oh" sont dictes : cf. spec_en. Le premier chiffre
     d'un mobile britannique (le 0 initial) se dit toujours "oh", pas "zero"."""
@@ -585,7 +619,7 @@ def dire_chiffres(chiffres, oh_premier=False):
             j += 1
         run = j - i + 1
         w = "oh" if (premier and oh_premier and d == 0) else DIGIT_WORDS[d]
-        mots.append(("triple %s" if run >= 3 else "double %s" if run == 2 else "%s") % w)
+        mots.extend(dire_run(run, w))
         i, premier = j + 1, False
     return " ".join(mots)
 
@@ -620,6 +654,104 @@ def gen_telephone(rng):
         parle = dire_chiffres(chiffres)
         ecrit = "%d%d%d-%d%d%d-%d%d%d%d" % tuple(chiffres)
     return par(rng, PORTEUSES_TEL, parle, ecrit)
+
+
+# ── Phase 3 (2026-09-14) : deux lacunes MESUREES sur scribe-en-v5 ────────────
+
+# Centimes fantomes. Banc comparatif : "seventeen thousand eight hundred and
+# nineteen pounds" -> "£17,800.19". Le modele a appris, dans la famille
+# montant, que "<nombre> <devise> <petit nombre>" porte des centimes
+# (inline_cents : "forty two dollars fifty" -> "$42.50") et il generalise a
+# "... hundred AND nineteen pounds", ou le "and nineteen" fait PARTIE du
+# nombre. La famille montant tire deja des valeurs a cinq chiffres, mais
+# rarement de la forme "X thousand Y hundred and Z" avec Z < 100 et la devise
+# APRES : cette famille ne fait que ca, sans jamais un centime, pour que le
+# modele voie des centaines de fois que "and Z <devise>" ferme le nombre.
+PORTEUSES_SANS_CENTIMES = PORTEUSES + [
+    "The car came to {}.", "The refund of {} arrived this morning.",
+    "They paid {} for the whole batch.", "The deposit is {}.",
+    "The final figure was {}.", "We were quoted {} for the work.",
+]
+
+
+def gen_sans_centimes(rng):
+    """"seventeen thousand eight hundred and nineteen pounds" -> "£17,819" —
+    jamais "£17,800.19". Trois formes, toutes avec un reste Z < 100 dicte
+    apres "and" : milliers + centaines + Z (le cas mesure), milliers + Z
+    ("three thousand and seven dollars" -> "$3,007"), centaines + Z ("eight
+    hundred and nineteen pounds" -> "£819"). Un seul tirage sert aux deux
+    cotes, comme partout."""
+    devise, sym = rng.choices(CURRENCIES, weights=CUR_WEIGHTS)[0]
+    z = rng.randint(1, 99)
+    forme = rng.choices(["mille_cent", "mille_seul", "cent_seul"], weights=[60, 25, 15])[0]
+    if forme == "mille_cent":
+        n = rng.randint(1, 99) * 1000 + rng.randint(1, 9) * 100 + z
+    elif forme == "mille_seul":
+        n = rng.randint(1, 99) * 1000 + z
+    else:
+        n = rng.randint(1, 9) * 100 + z
+    parle = "%s %s" % (dicte(mot(n)), devise)
+    ecrit = "%s%s" % (sym, virgule_milliers(n))
+    return par(rng, PORTEUSES_SANS_CENTIMES, parle, ecrit)
+
+
+# Telephones "double / triple". Banc comparatif : 32/36 sur l'axe tenu a l'ecart,
+# et 36 cas c'est trop peu pour mesurer. La famille telephone tire des
+# repetitions dans 45 % des positions (tirer_chiffres), mais un numero sur
+# quatre n'en a AUCUNE et la famille ne pese que 4 % : le modele a vu "double
+# trois" quelques centaines de fois seulement. Cette famille GARANTIT au moins
+# une repetition par numero et pese assez pour donner >= 200 paires et >= 36
+# tenues a l'ecart. Elle ajoute aussi le "oh" interieur ("double oh" pour
+# "00"), que les Britanniques disent et que dire_chiffres() ne produisait que
+# pour le zero initial.
+PORTEUSES_TEL_DOUBLE = PORTEUSES_TEL + [
+    "The number to call is {}.", "Put {} on the form.",
+    "The helpline is {}.", "Try {} if the first line is busy.",
+]
+
+
+def tirer_chiffres_double(rng, n):
+    """n chiffres avec AU MOINS une repetition adjacente (double ou triple).
+    tirer_chiffres() n'en garantit aucune ; ici on retire jusqu'a en avoir.
+    Le premier chiffre n'est jamais 0 : apres le zero initial britannique il
+    donnerait "triple oh" -> "000...", un numero qui n'existe pas."""
+    while True:
+        out = tirer_chiffres(rng, n)
+        if out[0] != 0 and any(out[i] == out[i + 1] for i in range(len(out) - 1)):
+            return out
+
+
+def dire_chiffres_oh(chiffres, oh_partout):
+    """Comme dire_chiffres(oh_premier=True), avec en option le zero dit "oh" a
+    TOUTES les positions ("double oh" -> "00") — usage britannique courant."""
+    if not oh_partout:
+        return dire_chiffres(chiffres, oh_premier=True)
+    mots, i, n = [], 0, len(chiffres)
+    while i < n:
+        d = chiffres[i]
+        j = i
+        while j + 1 < n and chiffres[j + 1] == d:
+            j += 1
+        run = j - i + 1
+        w = "oh" if d == 0 else DIGIT_WORDS[d]
+        mots.extend(dire_run(run, w))
+        i = j + 1
+    return " ".join(mots)
+
+
+def gen_telephone_double(rng):
+    """"oh seven nine double one two three four double five six" -> "07911
+    234556" : memes formats que gen_telephone (Royaume-Uni "0NNNN NNNNNN",
+    Etats-Unis "NNN-NNN-NNNN"), mais au moins un "double"/"triple" par numero."""
+    if rng.random() < 0.6:
+        reste = tirer_chiffres_double(rng, 10)
+        parle = dire_chiffres_oh([0] + reste, oh_partout=rng.random() < 0.5)
+        ecrit = "0%d%d%d%d %d%d%d%d%d%d" % tuple(reste)
+    else:
+        chiffres = [rng.randint(1, 9)] + tirer_chiffres_double(rng, 9)
+        parle = dire_chiffres(chiffres)
+        ecrit = "%d%d%d-%d%d%d-%d%d%d%d" % tuple(chiffres)
+    return par(rng, PORTEUSES_TEL_DOUBLE, parle, ecrit)
 
 
 FIRST_NAMES = ["alex", "john", "sarah", "emma", "james", "olivia", "liam", "sophie",
@@ -763,6 +895,11 @@ FAMILLES = [
     ("email", gen_email, 3),
     ("deja_chiffres", gen_deja_chiffres, 18),      # contre-exemple
     ("sans_nombre", gen_sans_nombre, 17),          # contre-exemple
+    # phase 3 (2026-09-14), lacunes mesurees sur scribe-en-v5 — voir les
+    # commentaires au-dessus de chaque generateur. telephone_double pese 6
+    # pour que ses 8 % tenus a l'ecart depassent les 36 cas du banc v5.
+    ("sans_centimes", gen_sans_centimes, 5),
+    ("telephone_double", gen_telephone_double, 6),
 ]
 CONTRE = {"deja_chiffres", "sans_nombre"}
 CONTROL = "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]"

@@ -1,0 +1,1 @@
+Clearly enumerable content MAY become a Markdown bulleted list ("- "). Be conservative: it takes AT LEAST THREE items, and anything that is not a real enumeration stays as prose. The introductory sentence precedes the list and ends with a colon; each item starts with a capital letter.

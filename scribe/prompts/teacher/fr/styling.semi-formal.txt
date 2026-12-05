@@ -1,0 +1,1 @@
+Francais ecrit standard : capitalisation et ponctuation completes. Les elisions et contractions courantes sont conservees (« c'est », « j'ai », « t'as »). Les familiarites sont lissees sans etre censurees (« ouais » -> « oui », « bagnole » -> « voiture ») quand le sens ne change pas. C'est le defaut.

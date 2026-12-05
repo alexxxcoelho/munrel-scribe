@@ -1,7 +1,7 @@
 ---
 license: other
 license_name: mixed-see-notice
-pretty_name: BudgieScribe training data (private)
+pretty_name: Munrel Scribe training data (private)
 language:
   - fr
   - en
@@ -12,13 +12,13 @@ configs:
     data_files: "mix/pairs_mix_en.jsonl"
 ---
 
-# BudgieScribe training data — private
+# Munrel Scribe training data — private
 
-Everything the shipped [BudgieScribe](https://huggingface.co/flowcorp-ch/BudgieScribe-Nano)
-builds were trained on, and everything needed to train the next ones (`mini`,
-`standard`, `large` profiles, a new language) without the author's machine.
+Everything the shipped [Munrel Scribe](https://github.com/alexxxcoelho/munrel-scribe)
+builds were trained on, and everything needed to train the next ones (a new
+build, a new language) without the author's machine.
 The code, prompts and recipe are in
-[alexxxcoelho/budgie-scribe](https://github.com/alexxxcoelho/budgie-scribe)
+[alexxxcoelho/munrel-scribe](https://github.com/alexxxcoelho/munrel-scribe)
 (TRAINING.md); this repository is the data that repository refuses to hold.
 
 **Private by license.** The French side derives from SUMM-RE (CC BY-SA 4.0):
@@ -27,15 +27,15 @@ paragraph pairs assembled from real units are Adapted Material and are not
 redistributed (NOTICE §2 of the code repository). The English side derives
 from VoxPopuli (CC0) and could be public, but is kept here by the same
 project rule: one place, one visibility, no per-file exceptions to reason
-about. Nothing here comes from a Budgie user or from the author's own
-dictations (NOTICE §1).
+about. Training data: see the Training data section of the model card /
+NOTICE (to be completed by the maintainer).
 
 ## What trains what
 
 | Language | Shipped build | Training file | Rows | Trained on | Held out | Published weights |
 |---|---|---|---:|---:|---:|---|
-| fr | `scribe-v9` | `mix/pairs_mix.jsonl` | 41,387 | 38,042 | 3,345 | `BudgieScribe-Nano-fr-Q4_K_M.gguf` |
-| en | `scribe-en-v7` | `mix/pairs_mix_en.jsonl` | 38,409 | 35,306 | 3,103 | `BudgieScribe-Nano-en-Q4_K_M.gguf` |
+| fr | `scribe-v9` | `mix/pairs_mix.jsonl` | 41,387 | 38,042 | 3,345 | `MunrelScribe-Nano-fr-Q4_K_M.gguf` |
+| en | `scribe-en-v7` | `mix/pairs_mix_en.jsonl` | 38,409 | 35,306 | 3,103 | `MunrelScribe-Nano-en-Q4_K_M.gguf` |
 
 Both: Qwen3-0.6B, full SFT, lr 1e-5, batch 4 × accum 2, 2 epochs, max
 512 tokens, bf16 autocast, ~1 h on one Radeon AI PRO R9700. `train.py`
@@ -72,23 +72,23 @@ manifest.json                  SHA-256, bytes, rows of every file; build → mix
 <lang>/builds/<build>/run.json hyperparameters and loss curve of every run, shipped or not
 <lang>/logs/                   training, evaluation, GGUF, teacher and QC logs, as written
 <lang>/scripts/                the overnight chains that produced the builds, unedited
-<lang>/bench/                  bench outputs: evalsynth_*, generations on the A/B set, S1-mini
-                               comparison, outputs on the hand-written real cases
+<lang>/bench/                  bench outputs: evalsynth_*, generations on the A/B set, the
+                               comparative bench, outputs on the hand-written real cases
 <lang>/pii_<mix>.txt           the full pii_scan report on the mix (see below)
 ```
 
 Not here, on purpose: the audio and parquet of the source corpora (15 GB,
 regenerated from the Hub by `scribe/corpus/voxpopuli.py` and `summre.py`),
 the weights (the shipped GGUF of each build is in
-[flowcorp-ch/BudgieScribe-Nano](https://huggingface.co/flowcorp-ch/BudgieScribe-Nano);
+[flowcorp-ch/MunrelScribe-Nano-fr](https://huggingface.co/flowcorp-ch/MunrelScribe-Nano-fr) and [flowcorp-ch/MunrelScribe-Nano-en](https://huggingface.co/flowcorp-ch/MunrelScribe-Nano-en);
 the bf16 checkpoints stay on the training machine), and the documentation
 (the code repository). `scribe/pipeline/archiver.py` produces
 this layout from a work directory and lists what it leaves out.
 
 ## Row format
 
-Same as [flowcorp-ch/BudgieScribe-eval](https://huggingface.co/datasets/flowcorp-ch/BudgieScribe-eval)
-and [FORMAT.md](https://github.com/alexxxcoelho/budgie-scribe/blob/main/FORMAT.md):
+Same as [flowcorp-ch/MunrelScribe-eval](https://huggingface.co/datasets/flowcorp-ch/MunrelScribe-eval)
+and [FORMAT.md](https://github.com/alexxxcoelho/munrel-scribe/blob/main/FORMAT.md):
 
 ```json
 {"id": "itn-00005", "file": "itn-telephone", "source": "itn", "lang": "fr",
@@ -103,23 +103,23 @@ Real pairs carry the session of their unit in `file`
 (`20180612-0900-PLENARY-en`, `044c_EBPH`); hold out by that key, never by
 row.
 
-## Reproduce a build, or train the next profile
+## Reproduce a build
 
 ```bash
 # the shipped English build, on Hugging Face Jobs (~ $1)
 hf jobs uv run hf/jobs/train.py --flavor a10g-small --timeout 2h --secrets HF_TOKEN -- \
-    --lang en --pairs flowcorp-ch/BudgieScribe-data:mix/pairs_mix_en.jsonl \
+    --lang en --pairs flowcorp-ch/MunrelScribe-data:mix/pairs_mix_en.jsonl \
     --out flowcorp-ch/scribe-en-repro --epochs 2 --batch 4
 
-# BudgieScribe-Mini (Qwen3-1.7B, LoRA) from the same French data
-hf jobs uv run hf/jobs/train.py --flavor a10g-large --timeout 4h --secrets HF_TOKEN -- \
-    --lang fr --profil mini --pairs flowcorp-ch/BudgieScribe-data:mix/pairs_mix.jsonl \
-    --out flowcorp-ch/scribe-mini-fr-next
+# the shipped French build
+hf jobs uv run hf/jobs/train.py --flavor a10g-small --timeout 2h --secrets HF_TOKEN -- \
+    --lang fr --pairs flowcorp-ch/MunrelScribe-data:mix/pairs_mix.jsonl \
+    --out flowcorp-ch/scribe-fr-repro --epochs 2
 
 # locally
-hf download flowcorp-ch/BudgieScribe-data --repo-type dataset --local-dir <work>
+hf download flowcorp-ch/MunrelScribe-data --repo-type dataset --local-dir <work>
 export SCRIBE_LANG=fr SCRIBE_TRAVAIL=<work>/fr
-python scribe/entrainement/train.py --profil mini --pairs <work>/mix/pairs_mix.jsonl --out scribe-mini-fr-next
+python scribe/entrainement/train.py --pairs <work>/mix/pairs_mix.jsonl --out scribe-fr-next
 ```
 
 Then GGUF (TRAINING.md §8) and the four evaluations (EVALUATION.md) against
@@ -131,8 +131,9 @@ the shipped GGUF of the same language, which is the A/B baseline.
 (`<lang>/pii_*.txt`) and the counts per family in `manifest.json`. Every hit
 is in a synthetic family (`itn-telephone`, `itn-email`, `cmp-*`, `cri-*`:
 random digit strings, template e-mail domains) or is a VoxPopuli session id
-read as a phone number; the handful outside those families were read
-(« 2020 Strategy », « 850 et le drive »). The training mixes keep the
+read as a phone number; the handful outside those families were read (a
+year before a noun taken for a postal code, a figure before a word taken for
+a street number). The training mixes keep the
 generators' template domains (`gmail.com`, `free.fr`, …); only the public
 held-out sets get the RFC 2606 domain swap of `exporter_heldout.py`.
 
@@ -143,7 +144,7 @@ From the training machine, after a build is shipped:
 ```bash
 python scribe/pipeline/archiver.py --lang fr --build scribe-v10 --mix pairs_mix10.jsonl <out>
 python scribe/pipeline/archiver.py --lang en --build scribe-en-v8 --mix pairs_mix_en8.jsonl <out>
-hf upload flowcorp-ch/BudgieScribe-data <out> . --type dataset --commit-message "scribe-v10, scribe-en-v8"
+hf upload flowcorp-ch/MunrelScribe-data <out> . --type dataset --commit-message "scribe-v10, scribe-en-v8"
 ```
 
 The weights go through `models/manifest.json` and `publish.yml`, as any

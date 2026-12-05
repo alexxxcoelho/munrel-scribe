@@ -3,7 +3,7 @@
 
     python scribe/pipeline/archiver.py --lang en --build scribe-en-v7 --mix pairs_mix_en7.jsonl <sortie>
     python scribe/pipeline/archiver.py --lang fr --build scribe-v9    --mix pairs_mix9.jsonl    <sortie>
-    hf upload flowcorp-ch/BudgieScribe-data <sortie> . --type dataset
+    hf upload flowcorp-ch/MunrelScribe-data <sortie> . --type dataset
 
 POURQUOI
 Le depot public ne contient aucune donnee (NOTICE §2), et le repertoire de
@@ -17,7 +17,7 @@ et un manifeste qui dit lequel de ces fichiers a produit quel build.
 
 CE QU'IL FAIT
 Lit le repertoire de travail, range chaque fichier dans la disposition de
-`hf/BudgieScribe-data/README.md`, et complete <sortie>/manifest.json :
+`hf/MunrelScribe-data/README.md`, et complete <sortie>/manifest.json :
 
     mix/pairs_mix[_<lang>].jsonl   LE fichier d'entrainement du build (--mix)
     <lang>/pairs/                  ses composantes, une par generateur + le reel
@@ -67,7 +67,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import chemins                 # RACINE / PROMPTS / TRAVAIL — voir scribe/chemins.py
 
 DEPOT = os.path.dirname(chemins.RACINE)
-CARTE = os.path.join(DEPOT, "hf", "BudgieScribe-data", "README.md")
+CARTE = os.path.join(DEPOT, "hf", "MunrelScribe-data", "README.md")
 PII = os.path.join(chemins.RACINE, "pipeline", "pii_scan.py")
 
 # Prefixes de `file` poses par les generateurs (spec.py / spec_en.py) : un

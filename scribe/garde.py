@@ -1032,13 +1032,21 @@ def verifier(entree, sortie, control=None):
     sortie = sortie or ""
     ctrl = parse_control(control)
 
-    # LA CHAINE VIDE EST UN RESULTAT VALIDE, JAMAIS UNE FAUTE. La spec l'exige
-    # (« Si l'entree n'est que du bruit ou du remplissage, renvoie une chaine
-    # VIDE. C'est un resultat valide, pas un echec »), les notes d'entrainement le repete
-    # au jalon M5. Savoir si l'abstention etait MERITEE demande de lire ; ce
-    # n'est pas le travail d'un comparateur de surface.
+    # LA CHAINE VIDE N'EST VALIDE QUE SUR DU BRUIT. Jusqu'au 2026-09-15 elle
+    # etait valide partout (« juger si l'abstention etait meritee demande de
+    # lire »). Le rejeu a l'aveugle de 260 prises reelles a lu : « Remove. »
+    # -> sortie vide, trois fois. Le modele OBEIT au texte et efface la
+    # dictee ; c'est la pire suppression qui soit, et un comparateur de
+    # surface la voit tres bien : l'entree porte un mot de contenu ou un
+    # nombre, la sortie rien. Le bruit pur (« euh hum enfin voila ») reste
+    # une abstention valide, comme la spec l'exige. Meme regle dans guard.rs.
     if not sortie.strip():
-        return []
+        s_in = sac(entree)
+        if not s_in.contenu and not s_in.porte_nombre:
+            return []
+        return [Faute("suppression", CRITIQUE,
+                      "sortie vide alors que l'entree porte du contenu",
+                      _citer(entree, list(s_in.contenu)[:6]))]
 
     couverture, perdues = _controle_couverture(entree, sortie, ctrl)
 

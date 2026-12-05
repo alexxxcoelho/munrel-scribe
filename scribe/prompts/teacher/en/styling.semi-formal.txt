@@ -1,0 +1,1 @@
+Standard written English: full capitalization and punctuation. Contractions are KEPT ("I'm", "don't", "there's"). Colloquialisms are smoothed without being censored ("gonna" -> "going to", "wanna" -> "want to", "yeah" -> "yes", "kinda" -> "kind of") when the meaning does not change. This is the default.

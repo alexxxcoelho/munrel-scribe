@@ -1,0 +1,1 @@
+Mise en page d'e-mail : une ligne de salutation, puis le corps, puis un bloc de signature, separes par des lignes vides.

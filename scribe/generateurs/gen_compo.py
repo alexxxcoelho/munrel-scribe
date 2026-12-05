@@ -20,6 +20,11 @@ C'est la lecon des contre-exemples vue sous un autre angle : ce qu'on ne montre
 jamais, le modele apprend a ne jamais produire. Ici il a appris « un nombre par
 sortie » et fusionne tout ce qui depasse.
 
+PHASE 3 (2026-09-14) : la famille `montant_enchasse` — « les douze cents
+euros par mois qu'on proposait » au MILIEU d'une phrase longue — repond a la
+lacune mesuree sur scribe-en-v5 (§0.22), ou le montant enchasse perdait sa
+forme. Meme nom de famille que gen_compo_en.py.
+
 Usage : gen_compo.py [n] [sortie.jsonl]
 """
 import collections, json, os, random, sys
@@ -111,6 +116,26 @@ def f_url(rng):
     return "%s point %s" % (d.replace("-", " tiret "), t), "%s.%s" % (d, t)
 
 
+def f_montant_mensuel(rng):
+    """« mille deux cents euros par mois » / « douze cents euros par mois »
+    -> « 1 200 euros par mois ».
+
+    La forme « douze cents » est celle que tout francophone dicte entre 1 100
+    et 1 900, et que num2words ne produit jamais ; elle vaut ici la moitie des
+    tirages dans cette plage. Le montant est suivi de sa periode parce que
+    c'est ainsi qu'il s'enchasse dans une phrase (« les ... euros par mois
+    qu'on proposait »)."""
+    n = rng.choice([300, 450, 500, 600, 650, 700, 750, 800, 850, 900, 950,
+                    1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900,
+                    2000, 2200, 2500, 2800, 3000, 3500, 4000, 4500, 5000])
+    periode = rng.choices(["par mois", "par an", "par semaine"], weights=[75, 15, 10])[0]
+    if 1100 <= n <= 1900 and rng.random() < 0.5:
+        dit = "%s cents euros" % mot(n // 100)
+    else:
+        dit = "%s euros" % mot(n)
+    return "%s %s" % (dit, periode), "%s euros %s" % (esp(n), periode)
+
+
 def f_tel(rng):
     """Un couple qui commence par 0 se DIT « zero sept », jamais « sept » :
     sans ca, « 07 92 » se dicterait « sept quatre-vingt-douze », ce qu'aucun
@@ -152,6 +177,57 @@ GABARITS_3 = [
 ]
 
 
+# MONTANT ENCHASSE — lacune mesuree sur scribe-en-v5 (notes d'entrainement §0.22) :
+# « they accepted the twelve hundred dollars a month » -> « 1,200 dollars a
+# month », le montant perdu au milieu d'une phrase longue. Tous les gabarits
+# ci-dessus mettent l'expression en tete ou en fin d'une proposition courte ;
+# ici « les ... euros par mois » est ENCHASSE entre un verbe et une relative,
+# et la phrase continue apres lui. Un second fragment (date, entier) s'y
+# ajoute dans un tiers des gabarits pour rester dans l'esprit du fichier.
+GABARITS_ENCHASSE = [
+    ("ils ont accepté les %s qu'on proposait pour {O}",
+     "Ils ont accepté les %s qu'on proposait pour {O}.", (f_montant_mensuel,)),
+    ("je pense que les %s demandés par {P} sont un peu trop pour nous",
+     "Je pense que les %s demandés par {P} sont un peu trop pour nous.",
+     (f_montant_mensuel,)),
+    ("on a finalement signé pour les %s dont on avait parlé {J}",
+     "On a finalement signé pour les %s dont on avait parlé {J}.",
+     (f_montant_mensuel,)),
+    ("le propriétaire tient aux %s annoncés au départ et il ne bougera pas",
+     "Le propriétaire tient aux %s annoncés au départ et il ne bougera pas.",
+     (f_montant_mensuel,)),
+    ("avec les %s de loyer il reste peu de marge sur le budget",
+     "Avec les %s de loyer, il reste peu de marge sur le budget.",
+     (f_montant_mensuel,)),
+    ("on part sur les %s que {P} avait mis dans {O}",
+     "On part sur les %s que {P} avait mis dans {O}.", (f_montant_mensuel,)),
+    ("si on garde les %s prévus au contrat ça passe sans problème",
+     "Si on garde les %s prévus au contrat, ça passe sans problème.",
+     (f_montant_mensuel,)),
+    ("{P} m'a confirmé que les %s étaient bien inclus dans l'offre",
+     "{P} m'a confirmé que les %s étaient bien inclus dans l'offre.",
+     (f_montant_mensuel,)),
+    ("je trouve que les %s pour le bureau c'est raisonnable vu la surface",
+     "Je trouve que les %s pour le bureau, c'est raisonnable vu la surface.",
+     (f_montant_mensuel,)),
+    ("après discussion ils tiennent aux %s et on n'ira pas plus bas",
+     "Après discussion, ils tiennent aux %s et on n'ira pas plus bas.",
+     (f_montant_mensuel,)),
+    ("ils ont accepté les %s qu'on proposait à partir du %s",
+     "Ils ont accepté les %s qu'on proposait à partir du %s.",
+     (f_montant_mensuel, f_date)),
+    ("on a validé les %s pour {O} avec un engagement de %s mois",
+     "On a validé les %s pour {O} avec un engagement de %s mois.",
+     (f_montant_mensuel, f_entier)),
+    ("{P} a négocié les %s qu'ils voulaient jusqu'à %s de remise",
+     "{P} a négocié les %s qu'ils voulaient jusqu'à %s de remise.",
+     (f_montant_mensuel, f_pourcent)),
+    ("le bail prévoit les %s à compter du %s et une révision chaque année",
+     "Le bail prévoit les %s à compter du %s et une révision chaque année.",
+     (f_montant_mensuel, f_date)),
+]
+
+
 def compose(rng, gabarits):
     d_tpl, c_tpl, frags = rng.choice(gabarits)
     dits, ecrits = [], []
@@ -176,7 +252,13 @@ def gen_compo3(rng):
     return compose(rng, GABARITS_3)
 
 
-FAMILLES = [("compo2", gen_compo2, 65), ("compo3", gen_compo3, 35)]
+def gen_montant_enchasse(rng):
+    return compose(rng, GABARITS_ENCHASSE)
+
+
+FAMILLES = [("compo2", gen_compo2, 58), ("compo3", gen_compo3, 30),
+            # phase 3 (2026-09-14), meme nom que gen_compo_en.py
+            ("montant_enchasse", gen_montant_enchasse, 12)]
 
 
 def main():

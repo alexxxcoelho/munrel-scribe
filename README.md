@@ -1,4 +1,4 @@
-# BudgieScribe
+# Munrel Scribe
 
 **Small open-weights models that turn raw speech-to-text output into the text
 you meant to dictate. One model per language. 378 MiB each. Runs on a laptop.**
@@ -9,7 +9,7 @@ A dictation engine gives you this:
 alors euh on se retrouve vendredi non pardon jeudi à quatorze heures trente pour le point budget ça fait vingt-trois mille quatre cent cinquante euros
 ```
 
-BudgieScribe gives you this:
+Munrel Scribe gives you this:
 
 ```
 On se retrouve jeudi à 14h30 pour le point budget, ça fait 23 450 euros.
@@ -20,21 +20,18 @@ the speaker landed on, restores punctuation and capitalization, and writes
 numbers, dates, times and amounts the way you would type them. It never adds,
 summarizes, answers or translates.
 
-Each model is a full supervised fine-tune of Qwen3-0.6B, trained on public
-speech corpora and deterministic synthetic pairs, with no personal data. They
-ship inside [Budgie Echo](https://gobudgie.com/echo), a local-first dictation
-app for macOS and Windows; this repository is everything needed to reproduce,
+Each model is a full supervised fine-tune of Qwen3-0.6B. Training data: see
+the Training data section of the model card / NOTICE (to be completed by the
+maintainer). They ship inside [Munrel Dictate](https://munrel.com/dictate), a
+local-first dictation app for macOS and Windows; this repository is everything needed to reproduce,
 evaluate and improve them.
 
-One Hub repository per family, both languages inside:
+**Munrel Scribe Nano**, one Hub repository per language:
 
-| Family | Base | Hub repository | Status |
-|---|---|---|---|
-| **Nano** | Qwen3-0.6B, full fine-tune | [flowcorp-ch/BudgieScribe-Nano](https://huggingface.co/flowcorp-ch/BudgieScribe-Nano) | published (`-fr`, `-en`) |
-| Mini | Qwen3-1.7B, LoRA | flowcorp-ch/BudgieScribe-Mini | training profile ready, no build yet |
-| BudgieScribe | Qwen3-4B, LoRA | flowcorp-ch/BudgieScribe | training profile ready, no build yet |
-| Large | Qwen3-8B, LoRA | flowcorp-ch/BudgieScribe-Large | training profile ready, no build yet |
-| Qwen35 | Qwen3.5-0.8B, LoRA | flowcorp-ch/BudgieScribe-Qwen35 | training profile ready, no build yet |
+| Language | Base | Hub repository |
+|---|---|---|
+| French | Qwen3-0.6B, full fine-tune | [flowcorp-ch/MunrelScribe-Nano-fr](https://huggingface.co/flowcorp-ch/MunrelScribe-Nano-fr) |
+| English | Qwen3-0.6B, full fine-tune | [flowcorp-ch/MunrelScribe-Nano-en](https://huggingface.co/flowcorp-ch/MunrelScribe-Nano-en) |
 
 Current results, limits and build ids: [MODELS.md](MODELS.md).
 [`models/manifest.json`](models/manifest.json) is the contract: file name,
@@ -46,42 +43,34 @@ Publisher — no token stored anywhere.
 ## Try it in three commands
 
 ```bash
-hf download flowcorp-ch/BudgieScribe-Nano BudgieScribe-Nano-fr-Q4_K_M.gguf --local-dir .
-llama-server -m BudgieScribe-Nano-fr-Q4_K_M.gguf --jinja --chat-template-kwargs '{"enable_thinking":false}' --temp 0 --top-k 1
-examples/replay_examples.sh "$(which llama-server)" BudgieScribe-Nano-fr-Q4_K_M.gguf fr
+hf download flowcorp-ch/MunrelScribe-Nano-fr MunrelScribe-Nano-fr-Q4_K_M.gguf --local-dir .
+llama-server -m MunrelScribe-Nano-fr-Q4_K_M.gguf --jinja --chat-template-kwargs '{"enable_thinking":false}' --temp 0 --top-k 1
+examples/replay_examples.sh "$(which llama-server)" MunrelScribe-Nano-fr-Q4_K_M.gguf fr
 ```
 
 Or with Ollama: `ollama create` from the downloaded GGUF (the card shows the
 Modelfile), then send the format described in [FORMAT.md](FORMAT.md) with
 thinking off and temperature 0.
 
-Or use Budgie Echo or its command-line tool, which runs the same models with
-the same guard rails. On an Apple silicon Mac:
-
-```bash
-brew install alexxxcoelho/budgie/echo-cli
-echo-cli login
-echo-cli scribe --language fr < transcript.txt
-```
-
-Update it later with `brew update && brew upgrade echo-cli`.
+Or use [Munrel Dictate](https://munrel.com/dictate) (macOS and Windows), which
+runs the same models with the same guard rails.
 
 ## Scribe Cloud
 
 If you cannot run the model where you dictate — on a phone, for instance —
-Budgie hosts it. Any Budgie account can call BudgieScribe on our servers
-through the Budgie gateway (`POST /api/scribe/normalize` with your account
-token, the text and its language). Budgie Echo on iOS uses this path.
+Munrel hosts it. Any Munrel account can call Munrel Scribe on our servers
+through the Munrel gateway (`POST /api/scribe/normalize` with your account
+token, the text and its language). Munrel Dictate on iOS uses this path.
 
 **Scribe Cloud is free.** There is no credit, quota or plan attached to it.
 
-In exchange, **the requests may be used to train future BudgieScribe
+In exchange, **the requests may be used to train future Munrel Scribe
 versions.** Every call is logged (input, output, language, model version).
 Before anything reaches a training set it goes through the same PII scanner
 this repository publishes ([`scribe/pipeline/pii_scan.py`](scribe/pipeline/pii_scan.py) — names,
 e-mails, phone numbers, addresses, identifiers), and it is fully anonymised:
 nothing in a training pair can be traced back to an account or a person.
-Deleting your Budgie account unlinks your rows immediately; they stay in the
+Deleting your Munrel account unlinks your rows immediately; they stay in the
 corpus only as anonymous text. If you would rather keep your dictations out
 of any corpus, run the model locally — that is what the weights above are for.
 
@@ -102,10 +91,10 @@ ways to contribute, all documented in [CONTRIBUTING.md](CONTRIBUTING.md):
 
 1. **Data.** Real dictation pairs, raw ASR output on one side and the text
    the speaker meant on the other. Any language, any accent, any domain, as
-   long as you hold the rights and it contains no personal data. The Echo CLI
+   long as you hold the rights and it contains no personal data. The Munrel CLI
    produces the raw side exactly as the app sees it. Accepted pull requests
    are published in the versioned
-   [BudgieScribe-contrib](https://huggingface.co/datasets/flowcorp-ch/BudgieScribe-contrib)
+   [Scribe contrib](https://huggingface.co/datasets/flowcorp-ch/MunrelScribe-contrib)
    dataset, which can be selected directly by training jobs.
 2. **Training.** A run costs about a dollar on Hugging Face Jobs or an hour on
    any 16 GB GPU. The recipe is in [TRAINING.md](TRAINING.md); a new language
@@ -139,7 +128,16 @@ be redistributed (see [NOTICE](NOTICE)).
 
 ## License
 
-Code: Apache 2.0 ([LICENSE](LICENSE)). Model weights: Apache 2.0 plus one
-term, the model must keep its name, "BudgieScribe" by "Budgie"
-([LICENSE-MODEL](LICENSE-MODEL)). Attributions and the position taken on
-training-data licensing: [NOTICE](NOTICE).
+Code: Apache 2.0, copyright Munrel ([LICENSE](LICENSE)).
+
+Model weights: **Munrel Scribe Model Licence**: free
+for research and personal use, and free for end users through the official
+Munrel apps (including at work); integrating or redistributing the weights in
+a third-party product or service requires a paid licence from Munrel;
+attribution is mandatory. Full text: [LICENSE-MODEL](LICENSE-MODEL). The base
+model Qwen3-0.6B (Alibaba Cloud) is Apache-2.0 and its terms still apply to
+it. Weights already published before this licence keep the Apache-2.0 licence
+they were released under.
+
+Attributions and the position taken on training-data licensing:
+[NOTICE](NOTICE).

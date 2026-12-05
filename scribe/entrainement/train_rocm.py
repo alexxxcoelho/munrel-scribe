@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SFT d'un profil BudgieScribe (nano/mini/standard/large) sur ROCm, CUDA ou MPS.
+"""SFT d'un profil MunrelScribe (nano/mini/standard/large) sur ROCm, CUDA ou MPS.
 
 PROFILS ET METHODES — voir `modeles.py`. Le modele de base, la methode
 (`full` ou `lora`) et les hyperparametres par defaut viennent du profil

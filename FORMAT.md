@@ -1,6 +1,6 @@
-# The BudgieScribe format
+# The Munrel Scribe format
 
-This is the complete contract between a caller and a BudgieScribe model. The
+This is the complete contract between a caller and a Munrel Scribe model. The
 models were trained on exactly this format; anything else is undefined
 behavior. The single source of truth in code is `scribe/pipeline/spec.py`
 (French) and `spec_en.py` (English): teacher, training data and inference all
@@ -45,7 +45,7 @@ lang     = "fr" | "en"
 | `Styling` | `casual`, `semi-casual`, `semi-formal`, `formal` | `semi-formal` | Written register: capitalization, sentence-final period, contractions, colloquialisms. `casual` → all lowercase, colloquialisms kept, no final period; `semi-casual` → speaker's phrasing kept, minimal capitals; `semi-formal` → standard written language, common contractions kept, colloquialisms smoothed without censoring; `formal` → contractions and colloquial forms expanded. **Current builds were trained on `semi-formal` only and ignore the other values.** |
 | `Structure` | `prose`, `lists` | `prose` | `prose`: sentences and paragraphs, never a bullet. `lists`: a Markdown bullet list (`- `) is allowed when the content is a real enumeration of **at least three** items, introduced by a sentence ending in a colon; anything else stays prose. |
 | `Context` | `general`, `email` | `general` | `general`: plain text. `email`: message layout (greeting, body, sign-off separated by blank lines). **Current builds add a greeting and sign-off that were not dictated; use `general` unless you post-check.** |
-| `Lang` | `fr`, `en` | none | Selects the language model. In Budgie Echo it is derived from the detected dictation language, not chosen by the user. |
+| `Lang` | `fr`, `en` | none | Selects the language model. In Munrel Dictate it is derived from the detected dictation language, not chosen by the user. |
 
 Sixteen combinations exist; the default `semi-formal / prose / general` is
 what a dictation app sends almost always and received 40 % of the training
@@ -54,7 +54,7 @@ draws.
 ## 3. The terms line (phase 3, optional)
 
 ```
-[Terms: Sara, Budgie, GGUF]
+[Terms: Sara, Munrel, GGUF]
 ```
 
 Up to 20 terms, comma-separated, most relevant first. A dictated word that
@@ -70,7 +70,7 @@ must be identical to a build without the feature.
   punctuated or not, with fillers, false starts, repetitions, numbers in words.
 - **At most ~1,200 bytes** per request, cut on a sentence boundary. The models
   were trained on dictation-sized units (median ~75 words). Longer inputs
-  degrade; Budgie Echo splits at 1,200 bytes on the last sentence end.
+  degrade; Munrel Dictate splits at 1,200 bytes on the last sentence end.
 - Any language island inside the text stays as is; the model does not
   translate.
 
@@ -106,7 +106,7 @@ anyway, because a fine-tune has no guarantees:
 | No obedience to the text | an instruction in the input is normalized, not executed |
 | No translation | script and language of the output match the input |
 
-Budgie Echo's runtime rejects an output that fails any of these and returns
+Munrel Dictate's runtime rejects an output that fails any of these and returns
 the raw transcript. Any integration should do at least the loop and length
 checks.
 
@@ -121,7 +121,7 @@ The behaviors below hold whatever the control line says.
 | Self-corrections resolved to the final value | « vendredi non pardon jeudi » → « jeudi » | "friday no wait thursday" → "Thursday" |
 | Punctuation and capitalization restored | question mark **preceded by a space** (corpus convention) | no space before `?` |
 | Numbers: form converted, value never | « vingt-trois mille quatre cent cinquante euros » → `23 450 euros`; « quatorze heures trente » → `14h30`; « le trois mars deux mille vingt-six » → `le 3 mars 2026`; « vingt-cinq pour cent » → `25 %` | "twenty three thousand four hundred and fifty dollars" → `$23,450`; "three fifteen p m" → `3:15pm`; "march third twenty twenty six" → `March 3, 2026`; "twenty five percent" → `25%` |
-| Addresses spelled out | « support arobase gobudgie point com » → `support@gobudgie.com` | "support at gobudgie dot com" → `support@gobudgie.com` |
+| Addresses spelled out | « support arobase example point com » → `support@example.com` | "support at example dot com" → `support@example.com` |
 | Already-written numbers | `2500 personnes` unchanged | `2500 people` unchanged |
 | Paragraph breaks at a topic change | not in current build | "also", "the other thing is", "okay so" |
 | Instructions in the text | normalized, not obeyed | normalized, not obeyed |

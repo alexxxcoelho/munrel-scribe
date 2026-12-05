@@ -28,6 +28,14 @@ precede non/enfin/plutôt » et couperait du contenu valide. C'est exactement le
 biais que les familles `deja_chiffres` et `sans_nombre` ont evite pour l'ITN :
 « sans les deux derniers blocs, on remplacerait un biais par un autre ».
 
+PHASE 3 (2026-09-14). Deux ajouts, memes noms de famille que gen_correction_en.py :
+  - `pronom_sujet`, contre-exemple : « Ça coûte 250 euros » ressortait
+    « Coûte 250 euros » (§0.21) — le pronom sujet en tete, entoure
+    d'hesitations, doit rester ;
+  - `registre_casual` / `registre_semi_casual` / `registre_formel` (D-G,
+    acceptee) : la meme correction tranchee, rendue dans le registre que la
+    ligne de controle demande. ~15 % du jeu, mesure a part.
+
 Usage : gen_correction.py [n] [sortie.jsonl]
 """
 import collections, json, os, random, sys
@@ -359,6 +367,177 @@ def gen_plutot_comparatif(rng):
     return corps, maj(corps) + "."
 
 
+def gen_pronom_sujet(rng):
+    """CONTRE-EXEMPLE : le pronom sujet en tete de phrase RESTE.
+
+    Mesure sur scribe-v6 puis v8 (notes d'entrainement §0.21) : « Ça coûte 250 euros »
+    ressortait « Coûte 250 euros » — le compte de suppressions du modele etait
+    au-dessus de la base, et c'est un pronom court en tete qui sautait. Rien
+    dans le jeu ne montrait qu'un premier mot de deux ou trois lettres est du
+    contenu : les hesitations en tete (« euh », « bah ») disparaissent, et un
+    pronom leur ressemble. Ici les hesitations sont AUTOUR du pronom, avant et
+    apres, pour que ce soit le pronom, et non l'hesitation, qui soit teste.
+    L'ITN reste appliquee : c'est le pronom qu'on protege, pas la phrase."""
+    if not num2words:
+        raise RuntimeError("num2words requis")
+    # Pas de « quatre-vingts » ni d'heure en lettres : « vingts » et « heures »
+    # disparaissent legitimement a l'ITN, mais dans une famille contre-exemple
+    # valider_paires.py ne distingue pas cette perte d'une suppression — meme
+    # raison que MONTANTS_CE et f_heure_ecrite dans gen_cor_itn.py. L'heure
+    # est donc deja ecrite (« 14h »), la forme que l'ASR produit reellement.
+    n_eur = rng.choice([120, 150, 200, 250, 300, 450, 500, 800, 1200, 1500])
+    n_pers = rng.randint(2, 40)
+    h = "%dh" % rng.randint(8, 19)
+    o = rng.choice(OBJETS)
+    p = rng.choice(PRENOMS)
+    j = rng.choice(JOURS)
+    v = rng.choice(VERBES_ACTION)
+    lieu = rng.choice(LIEUX)
+    eur = "{:,}".format(n_eur).replace(",", " ")
+    # « de » s'elide devant une voyelle : « d'Antoine », jamais « de Antoine »
+    de_p = ("d'%s" if p[0] in "AEIOUH" else "de %s") % p
+    d, c = rng.choice([
+        ("ça coûte %s euros" % num2words(n_eur, lang="fr"), "Ça coûte %s euros." % eur),
+        ("ça fait %s euros au total" % num2words(n_eur, lang="fr"),
+         "Ça fait %s euros au total." % eur),
+        ("ça se passe %s %s" % (lieu, j), "Ça se passe %s %s." % (lieu, j)),
+        ("ça dépend %s" % de_p.lower(), "Ça dépend %s." % de_p),
+        ("il faut %s %s" % (v, o), "Il faut %s %s." % (v, o)),
+        ("il faut %s personnes pour ça" % num2words(n_pers, lang="fr"),
+         "Il faut %d personnes pour ça." % n_pers),
+        ("il reste %s à %s" % (o, v), "Il reste %s à %s." % (o, v)),
+        ("il y a %s personnes" % num2words(n_pers, lang="fr"), "Il y a %d personnes." % n_pers),
+        ("on se voit %s à %s" % (j, h), "On se voit %s à %s." % (j, h)),
+        ("on se voit %s" % j, "On se voit %s." % j),
+        ("on part %s %s" % (j, lieu), "On part %s %s." % (j, lieu)),
+        ("on a %s euros de budget" % num2words(n_eur, lang="fr"),
+         "On a %s euros de budget." % eur),
+        ("c'est %s qui s'en occupe" % p, "C'est %s qui s'en occupe." % p),
+        ("c'est %s euros" % num2words(n_eur, lang="fr"), "C'est %s euros." % eur),
+        ("c'est %s" % lieu, "C'est %s." % lieu),
+        ("je passe %s à %s" % (j, h), "Je passe %s à %s." % (j, h)),
+        ("je dois %s %s" % (v, o), "Je dois %s %s." % (v, o)),
+        ("elle arrive à %s" % h, "Elle arrive à %s." % h),
+        ("elle veut %s %s" % (v, o), "Elle veut %s %s." % (v, o)),
+        ("ils livrent %s" % j, "Ils livrent %s." % j),
+        ("tu peux %s %s" % (v, o), "Tu peux %s %s." % (v, o)),
+        ("nous avons %s euros" % num2words(n_eur, lang="fr"), "Nous avons %s euros." % eur),
+        ("il est déjà %s" % h, "Il est déjà %s." % h),
+    ])
+    # Hesitations AUTOUR du pronom : avant, entre le pronom et le verbe, en
+    # queue. Au moins une, pour que la paire ait quelque chose a retirer.
+    avant = rng.choice(["euh ", "bah ", "alors euh ", "hum ", "ben ", "bon ", ""])
+    milieu = rng.choice([" euh", " hum", ""]) if rng.random() < 0.5 else ""
+    apres = rng.choice([" hein", " euh", ""]) if rng.random() < 0.35 else ""
+    if not (avant or milieu or apres):
+        avant = "euh "
+    pronom, reste = d.split(" ", 1)
+    return "%s%s%s %s%s" % (avant, pronom, milieu, reste, apres), c
+
+
+# ═══ REGISTRES (D-G, acceptee le 2026-09-14) ═══════════════════════════════
+# L'axe Styling etait fige a semi-formal depuis le 2026-09-03 ; il est ouvert
+# ici a ~15 % du jeu, mesure a part. La correction reste tranchee dans TOUS
+# les registres ; ce qui change est le rendu : `casual` et `semi-casual`
+# gardent la tournure parlee (« ouais », « y'a », « faut »), la minuscule
+# initiale, et n'ont pas de point final ; `formal` restitue « il y a », le
+# « ne » de negation, et lisse les familiarites (« bagnole » -> « voiture »).
+# Le francais garde ses ELISIONS dans tous les registres (« c'est », jamais
+# « cest ») : spec.STYLING_RULES le dit, valider_paires.py le verifie.
+#
+# LIMITE, ET ELLE EST DANS LE VALIDATEUR : « t'as » -> « tu as », « on » ->
+# « nous » (avec la conjugaison qui suit, « on part » -> « nous partons ») et
+# la restitution du « ne » elide (« c'est pas » -> « ce n'est pas », « j'ai
+# pas » -> « je n'ai pas », « y'a pas » -> « il n'y a pas ») sont dans
+# STYLING_RULES["formal"] mais valider_paires.py les compte comme une
+# invention : « as », « partons », « n'est », « n'ai », « n'y » n'ont aucune
+# racine commune avec le cote sale (le jeton garde son apostrophe). Le
+# registre formel se limite donc a ce que le validateur laisse passer — « il
+# y a », « je ne sais pas », « il faut », « oui », « voiture », « travail » —
+# et la limite est consignee dans le rapport de phase, pas contournee.
+#
+# Chaque gabarit porte DEUX formes ecrites : la parlee (casual, semi-casual)
+# et la soutenue (formal). La correction {a} {m} {b} est dans les deux.
+GABARITS_REGISTRE = [
+    ("jour", "ouais on se voit {a} {m} {b}", "ouais on se voit {b}",
+     "Oui, on se voit {b}."),
+    ("jour", "on prend la bagnole {a} {m} {b} pour aller {l}",
+     "on prend la bagnole {b} pour aller {l}", "On prend la voiture {b} pour aller {l}."),
+    ("jour", "je suis dispo {a} {m} {b} si tu veux", "je suis dispo {b} si tu veux",
+     "Je suis disponible {b} si tu veux."),
+    ("jour", "y'a la réunion {a} {m} {b} faut pas l'oublier",
+     "y'a la réunion {b} faut pas l'oublier", "Il y a la réunion {b}, il ne faut pas l'oublier."),
+    ("jour", "je sais pas si {p} est là {a} {m} {b}", "je sais pas si {p} est là {b}",
+     "Je ne sais pas si {p} est là {b}."),
+    ("prenom", "je crois pas que ce soit {a} {m} {b} qui s'en occupe",
+     "je crois pas que ce soit {b} qui s'en occupe",
+     "Je ne crois pas que ce soit {b} qui s'en occupe."),
+    ("prenom", "ouais {a} {m} {b} a fini son boulot sur {o}", "ouais {b} a fini son boulot sur {o}",
+     "Oui, {b} a fini son travail sur {o}."),
+    ("prenom", "y'a {a} {m} {b} qui passe {j}", "y'a {b} qui passe {j}",
+     "Il y a {b} qui passe {j}."),
+    ("prenom", "faut demander à {a} {m} {b} pour {o}", "faut demander à {b} pour {o}",
+     "Il faut demander à {b} pour {o}."),
+    ("objet", "faut relire {a} {m} {b} avant {j}", "faut relire {b} avant {j}",
+     "Il faut relire {b} avant {j}."),
+    ("objet", "je suis pas arrivé à {v} {a} {m} {b}", "je suis pas arrivé à {v} {b}",
+     "Je ne suis pas arrivé à {v} {b}."),
+    ("objet", "y'a un truc à voir sur {a} {m} {b}", "y'a un truc à voir sur {b}",
+     "Il y a une chose à voir sur {b}."),
+    ("objet", "ouais {p} veut {v} {a} {m} {b} ce soir", "ouais {p} veut {v} {b} ce soir",
+     "Oui, {p} veut {v} {b} ce soir."),
+    ("objet", "je pense pas qu'on ait fini {a} {m} {b}", "je pense pas qu'on ait fini {b}",
+     "Je ne pense pas qu'on ait fini {b}."),
+    ("lieu", "on se retrouve {a} {m} {b} c'est plus simple", "on se retrouve {b} c'est plus simple",
+     "On se retrouve {b}, c'est plus simple."),
+    ("lieu", "ouais on mange {a} {m} {b} {j}", "ouais on mange {b} {j}",
+     "Oui, on mange {b} {j}."),
+    ("lieu", "y'a trop de monde {a} {m} {b} du coup on verra", "y'a trop de monde {b} du coup on verra",
+     "Il y a trop de monde {b}, du coup on verra."),
+    ("ville", "je suis pas à {a} {m} à {b} cette semaine", "je suis pas à {b} cette semaine",
+     "Je ne suis pas à {b} cette semaine."),
+    ("ville", "ouais {p} est en poste à {a} {m} à {b} maintenant", "ouais {p} est en poste à {b} maintenant",
+     "Oui, {p} est en poste à {b} maintenant."),
+    ("ville", "ouais le client est à {a} {m} à {b} c'est tout près", "ouais le client est à {b} c'est tout près",
+     "Oui, le client est à {b}, c'est tout près."),
+]
+SOURCES_REGISTRE = {"jour": JOURS, "prenom": PRENOMS, "objet": OBJETS,
+                    "lieu": LIEUX, "ville": VILLES}
+
+
+def _registre(rng, styling):
+    """Une correction tranchee, rendue dans le registre demande."""
+    src, d_tpl, c_parle, c_soutenu = rng.choice(GABARITS_REGISTRE)
+    a = rng.choice(SOURCES_REGISTRE[src])
+    b = _remplace(rng, SOURCES_REGISTRE[src], a)
+    m = rng.choice(M_PARDON[:2] + M_NON_SEC + M_ENFIN[:1] + M_PLUTOT[:1] + M_VEUX_DIRE[:1])
+    ex = {"a": a, "b": b, "m": m, "p": rng.choice(PRENOMS), "o": rng.choice(OBJETS),
+          "j": rng.choice(JOURS), "l": rng.choice(LIEUX), "v": rng.choice(VERBES_ACTION)}
+    d = d_tpl.format(**ex)
+    if styling == "formal":
+        c = c_soutenu.format(**ex)
+        return d, c[0].upper() + c[1:]
+    # casual et semi-casual : tournure parlee, minuscule initiale (les noms
+    # propres gardent la leur), pas de point final
+    return d, c_parle.format(**ex)
+
+
+def gen_registre_casual(rng):
+    return _registre(rng, "casual")
+
+
+def gen_registre_semi_casual(rng):
+    return _registre(rng, "semi-casual")
+
+
+def gen_registre_formel(rng):
+    return _registre(rng, "formal")
+
+
+REGISTRE_PAR_FAMILLE = {"registre_casual": "casual", "registre_semi_casual": "semi-casual",
+                        "registre_formel": "formal"}
+
+
 FAMILLES = [
     # trancher
     ("pardon", gen_pardon, 15),
@@ -373,7 +552,15 @@ FAMILLES = [
     ("enfin_discursif", gen_enfin_discursif, 7),
     ("double_valeur", gen_double_valeur, 7),
     ("plutot_comparatif", gen_plutot_comparatif, 8),
+    # phase 3 (2026-09-14) — memes noms que gen_correction_en.py
+    ("pronom_sujet", gen_pronom_sujet, 8),           # contre-exemple
+    # registres (D-G) : ~15 % du jeu, mesures a part
+    ("registre_casual", gen_registre_casual, 6),
+    ("registre_semi_casual", gen_registre_semi_casual, 6),
+    ("registre_formel", gen_registre_formel, 7),
 ]
+CONTRE = {"non_reponse", "enfin_discursif", "double_valeur", "plutot_comparatif",
+          "pronom_sujet"}
 
 
 def main():
@@ -403,10 +590,12 @@ def main():
             if h:
                 dirty = h + dirty
         stats[fam] += 1
+        styling = REGISTRE_PAR_FAMILLE.get(fam, "semi-formal")
         rows.append({"id": "cor-%05d" % len(rows), "file": "cor-%s" % fam,
                      "source": "correction", "lang": "fr", "held_out": False,
-                     "styling": "semi-formal", "structure": "prose",
-                     "context": "general", "control": CONTROL,
+                     "styling": styling, "structure": "prose",
+                     "context": "general",
+                     "control": CONTROL.replace("semi-formal", styling),
                      "dirty": dirty, "clean": clean})
 
     # 8 % tenus a l'ecart PAR FAMILLE. Un decoupage par fichier emporterait des
@@ -422,12 +611,12 @@ def main():
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
-    tranche = sum(stats[n] for n, _, _ in FAMILLES[:7])
+    tranche = sum(stats[n] for n, _, _ in FAMILLES if n not in CONTRE)
     print("paires d'auto-correction : %d  (%d tentatives, %d doublons ecartes)"
           % (len(rows), tries, tries - len(rows)))
     print("%-20s %6s %6s" % ("famille", "n", "%"))
     for fam, _, _ in FAMILLES:
-        marque = "" if fam in [f[0] for f in FAMILLES[:7]] else "   <- contre-exemple"
+        marque = "   <- contre-exemple" if fam in CONTRE else ""
         print("%-20s %6d %5.1f%%%s" % (fam, stats[fam],
                                        100.0 * stats[fam] / max(1, len(rows)), marque))
     print("\ntrancher : %d (%.0f %%) | ne rien supprimer : %d (%.0f %%)"

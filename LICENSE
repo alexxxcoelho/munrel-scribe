@@ -1,9 +1,9 @@
-Copyright 2026 Budgie (gobudgie.com)
+Copyright 2026 Munrel (https://munrel.com)
 
 The code in this repository (corpus preparation, generators, pipeline,
 training, evaluation, scripts) is licensed under the Apache License, Version
-2.0, reproduced below. The model weights are licensed separately: see
-LICENSE-MODEL, which adds one naming term.
+2.0, reproduced below. The model weights are licensed separately under the
+Munrel Scribe Model Licence: see LICENSE-MODEL.
 
 --------------------------------------------------------------------------------
 

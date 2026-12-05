@@ -59,7 +59,7 @@ class Routage(unittest.TestCase):
         self.assertEqual(self.d("ab_blind_reels_card.txt"), "en/bench/ab_blind_reels_card.txt")
 
     def test_ecartes(self):
-        for nom in ("scribe-en-v7.zip", "s1-mini-README.md", "section_022.md", "unite.wav"):
+        for nom in ("scribe-en-v7.zip", "tiers-README.md", "section_022.md", "unite.wav"):
             self.assertIsNone(self.d(nom), nom)
 
 

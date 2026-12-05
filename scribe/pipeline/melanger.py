@@ -63,11 +63,16 @@ def main():
     for nom, n in par_fichier.items():
         print("   %-28s %6d" % (nom, n))
     print()
-    synth = sum(n for s, n in par_source.items() if s in ("itn", "correction", "forme", "compo", "coritn"))
+    synth = sum(n for s, n in par_source.items()
+                if s in ("itn", "correction", "forme", "compo", "coritn", "termes"))
+    avec_termes = sum(1 for r in rows if r.get("terms"))
+    par_registre = collections.Counter(r.get("styling", "semi-formal") for r in rows)
     for s, n in par_source.most_common():
         print("   %-12s %6d  %5.1f %%" % (s, n, 100.0 * n / total))
     print("   synthetique %6d  %5.1f %%  |  reel %6d  %5.1f %%"
           % (synth, 100.0 * synth / total, total - synth, 100.0 * (total - synth) / total))
+    print("   avec ligne de termes : %d  %5.1f %%" % (avec_termes, 100.0 * avec_termes / total))
+    print("   registre : %s" % ", ".join("%s %d" % kv for kv in par_registre.most_common()))
     print("   tenues a l'ecart (exclues par l'entrainement) : %d" % tenues)
     print("-> %s" % out)
     return 0

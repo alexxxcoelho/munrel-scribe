@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Produit le dataset public flowcorp-ch/BudgieScribe-eval depuis les generateurs.
+"""Produit le dataset public flowcorp-ch/MunrelScribe-eval depuis les generateurs.
 
     python scribe/bancs/exporter_heldout.py <dossier-de-sortie>
 

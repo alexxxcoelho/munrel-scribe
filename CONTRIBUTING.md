@@ -1,4 +1,4 @@
-# Contributing to BudgieScribe
+# Contributing to Munrel Scribe
 
 Three ways to help, in the order that moves the models fastest. Each ends in
 a pull request that CI checks the same way for everyone.
@@ -11,7 +11,8 @@ Ground rules for every contribution:
   file in CI; run it locally first.
 - **You hold the rights** to what you contribute, or it is CC0 / CC-BY. Say
   which in the pull request. CC BY-SA and non-commercial corpora are not
-  accepted (the weights are Apache 2.0).
+  accepted (see [License](#license) for the terms the weights are released
+  under).
 - **Measured, not argued.** A change to data, spec or generators is accepted
   on the held-out sets and a blind A/B, not on a description.
 
@@ -30,28 +31,26 @@ A pair is one JSON line, in the exact shape the training script reads:
  "control": "[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: fr]",
  "dirty": "alors euh on se voit jeudi non vendredi à dix heures",
  "clean": "On se voit vendredi à 10 heures.",
- "source": "budgie-echo-cohere"}
+ "source": "munrel-dictate-cohere"}
 ```
 
 - `dirty` is the **raw output of an ASR engine**, not a transcript you typed:
   the model learns to fix what engines actually produce. The easiest way to
-  get it exactly as Budgie Echo sees it is to let the app and its CLI collect
-  your own dictations. On an Apple silicon Mac, install the CLI from its
-  Homebrew tap, then sign in once:
+  get it exactly as Munrel Dictate sees it is to let the app and its CLI collect
+  your own dictations. With the Munrel command-line tool, sign in once:
 
   ```bash
-  brew install alexxxcoelho/budgie/echo-cli
-  echo-cli login
+  munrel login
   ```
 
   Create and export contribution pairs with:
 
   ```bash
-  echo-cli scribe prepare                       # your Echo history → candidate pairs,
+  munrel scribe prepare                       # your Munrel Dictate history → candidate pairs,
                                                 # corrected by a local teacher model
-  echo-cli transcribe --capture my_take.wav     # a file's raw transcript joins the queue
-  # …review each pair in Budgie Echo → Import audio → Scribe training…
-  echo-cli scribe export --contrib contrib --handle <you>
+  munrel transcribe --capture my_take.wav     # a file's raw transcript joins the queue
+  # …review each pair in Munrel Dictate → Import audio → Scribe training…
+  munrel scribe export --contrib contrib --handle <you>
   ```
 
   `prepare` is idempotent (run it daily); `export` writes
@@ -59,7 +58,7 @@ A pair is one JSON line, in the exact shape the training script reads:
   verifier. In the app, turn on *Settings → Text enhancements → Collect
   training pairs* and every correction you make by hand on a result becomes a
   candidate too. The CLI is free to use. Homebrew keeps it current with
-  `brew update && brew upgrade echo-cli`. Any other engine is welcome too;
+  `brew update && brew upgrade munrel`. Any other engine is welcome too;
   name it in `source`.
 - `clean` is what you meant, under the rules of [FORMAT.md](FORMAT.md) §8:
   fillers gone, corrections resolved, numbers written, nothing added, nothing
@@ -83,10 +82,10 @@ to start; they are templates and never enter a training mix.
 The complete contribution flow is a normal GitHub fork and pull request:
 
 ```bash
-gh repo fork alexxxcoelho/budgie-scribe --clone
-cd budgie-scribe
+gh repo fork alexxxcoelho/munrel-scribe --clone
+cd munrel-scribe
 git switch -c "contrib/<handle>-$(date +%Y-%m)"
-echo-cli scribe export --contrib contrib --handle <handle>
+munrel scribe export --contrib contrib --handle <handle>
 python scribe/pipeline/verifier_contribution.py contrib/<lang>/<handle>-$(date +%Y-%m).jsonl
 git add contrib/<lang>/<handle>-$(date +%Y-%m).jsonl
 git commit -m "data: contribute <handle> dictation pairs"
@@ -119,8 +118,8 @@ What happens then:
    script sees: a meaning that drifted, a number rewritten, a filler that was
    in fact a word. Comments go on the pull request lines.
 3. **Merge.** The accepted tree is mirrored to the dedicated public dataset
-   ([flowcorp-ch/BudgieScribe-contrib](https://huggingface.co/datasets/flowcorp-ch/BudgieScribe-contrib))
-   by `publish.yml`. The full internal `BudgieScribe-data` repository stays
+   ([flowcorp-ch/MunrelScribe-contrib](https://huggingface.co/datasets/flowcorp-ch/MunrelScribe-contrib))
+   by `publish.yml`. The full internal `MunrelScribe-data` repository stays
    private because it also contains corpora that cannot be redistributed.
 4. **Results come back.** The next build's `MODELS.md` entry and the pull
    request get the held-out tables and the blind A/B against the previous
@@ -140,13 +139,13 @@ Face Jobs for about a dollar a run:
 hf jobs uv run hf/jobs/train.py --flavor a10g-small --timeout 2h \
   --secrets HF_TOKEN --with transformers==4.57.6 -- \
   --lang en --profil nano \
-  --source 'flowcorp-ch/BudgieScribe-contrib@<commit>:contrib/en/*.jsonl' \
+  --source 'flowcorp-ch/MunrelScribe-contrib@<commit>:contrib/en/*.jsonl' \
   --out <you>/scribe-en-next
 ```
 
 Repeat `--source` to combine datasets or subsets. Pin every source to a Hub
-commit for a reproducible run; `--profil nano|mini|standard|large` chooses the
-size and default method, while `--base` and `--methode` can override them.
+commit for a reproducible run; the default profile is `nano`, the only
+published size.
 Every checkpoint contains `selection.json` with the resolved commits, selected
 files, row count and hashes.
 
@@ -192,3 +191,17 @@ The cheapest and most needed contribution. Pick one:
 - Data never enters the repository. The work directory is `SCRIBE_TRAVAIL`.
 - Comments and documentation say what was measured, with the number, or say
   "not measured".
+
+## License
+
+Code in this repository: Apache-2.0, copyright Munrel ([LICENSE](LICENSE)).
+Contributed pairs: CC0 1.0.
+
+Model weights: **Munrel Scribe Model Licence**: free
+for research and personal use, and free for end users through the official
+Munrel apps (including at work); integrating or redistributing the weights in
+a third-party product or service requires a paid licence from Munrel;
+attribution is mandatory. Full text: [LICENSE-MODEL](LICENSE-MODEL). The base
+model Qwen3-0.6B (Alibaba Cloud) is Apache-2.0 and its terms still apply to
+it. Weights already published before this licence keep the Apache-2.0 licence
+they were released under.

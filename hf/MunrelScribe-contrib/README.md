@@ -1,6 +1,6 @@
 ---
 license: cc0-1.0
-pretty_name: BudgieScribe community dictation pairs
+pretty_name: Munrel Scribe community dictation pairs
 language:
   - fr
   - en
@@ -19,10 +19,10 @@ configs:
     data_files: "contrib/en/*.jsonl"
 ---
 
-# BudgieScribe community dictation pairs
+# Munrel Scribe community dictation pairs
 
 The public, versioned corpus of human-reviewed contributions to
-[BudgieScribe](https://github.com/alexxxcoelho/budgie-scribe). Each row pairs
+[Munrel Scribe](https://github.com/alexxxcoelho/munrel-scribe). Each row pairs
 the raw output of an ASR engine (`dirty`) with the text the speaker meant
 (`clean`). It contains text only, never audio.
 
@@ -31,16 +31,16 @@ the raw output of an ASR engine (`dirty`) with the text the speaker meant
 Contributions use pull requests on the public GitHub repository so automated
 checks and line-by-line human review happen before publication:
 
-1. collect and validate pairs in Budgie Echo's **Scribe training** tab;
+1. collect and validate pairs in Munrel Dictate's **Scribe training** tab;
 2. export them to `contrib/<lang>/<handle>-YYYY-MM.jsonl`;
 3. open a pull request on
-   [alexxxcoelho/budgie-scribe](https://github.com/alexxxcoelho/budgie-scribe);
+   [alexxxcoelho/munrel-scribe](https://github.com/alexxxcoelho/munrel-scribe);
 4. CI checks format, duplicates, language consistency, structural rules and
    likely personal data; a maintainer then reads the actual changes;
 5. after merge, the accepted `contrib/` tree is mirrored here.
 
 The full rules and CLI commands are in
-[CONTRIBUTING.md](https://github.com/alexxxcoelho/budgie-scribe/blob/main/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/alexxxcoelho/munrel-scribe/blob/main/CONTRIBUTING.md).
 Do not open a Hub pull request directly: GitHub is the review source of truth,
 and this dataset is its public mirror.
 
@@ -52,21 +52,21 @@ Pin a commit hash for reproducible training:
 from datasets import load_dataset
 
 fr = load_dataset(
-    "flowcorp-ch/BudgieScribe-contrib",
+    "flowcorp-ch/MunrelScribe-contrib",
     "fr",
     revision="<dataset-commit>",
     split="train",
 )
 ```
 
-BudgieScribe's Hugging Face training job can select the same snapshot and any
+Munrel Scribe's Hugging Face training job can select the same snapshot and any
 subset of files:
 
 ```bash
 hf jobs uv run hf/jobs/train.py --flavor a10g-small --timeout 2h \
   --secrets HF_TOKEN --with transformers==4.57.6 -- \
   --lang fr --profil nano \
-  --source 'flowcorp-ch/BudgieScribe-contrib@<dataset-commit>:contrib/fr/*.jsonl' \
+  --source 'flowcorp-ch/MunrelScribe-contrib@<dataset-commit>:contrib/fr/*.jsonl' \
   --out <namespace>/scribe-fr-next
 ```
 

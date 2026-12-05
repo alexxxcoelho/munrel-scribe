@@ -7,44 +7,13 @@
 # while 5.16/5.17 break gradient-checkpointing recomputation on some torch
 # builds (`CheckpointError`, minutes into the first backward pass). Pass it at
 # launch with `--with`, so the version is visible in the command that ran.
-"""Train a BudgieScribe build on Hugging Face Jobs.
+"""Train a Munrel Scribe build on Hugging Face Jobs.
 
     hf jobs uv run hf/jobs/train.py --flavor a10g-small --timeout 2h \
         --secrets HF_TOKEN --with transformers==4.57.6 \
         -- --lang en \
-        --source 'flowcorp-ch/BudgieScribe-contrib@<commit>:contrib/en/*.jsonl' \
+        --source 'flowcorp-ch/MunrelScribe-contrib@<commit>:contrib/en/*.jsonl' \
         --out flowcorp-ch/scribe-en-next --epochs 2 --batch 4
-
-    # a bigger profile: 1.7B / 4B in LoRA fit an A10G (24 GB); 8B wants an A100.
-    hf jobs uv run hf/jobs/train.py --flavor a10g-large --timeout 4h \
-        --secrets HF_TOKEN --with transformers==4.57.6 \
-        -- --lang fr --profil standard \
-        --source 'flowcorp-ch/BudgieScribe-data@<commit>:mix/pairs_mix.jsonl' \
-        --out flowcorp-ch/scribe-standard-fr-next
-
-    # Qwen3.5 is the one profile that wants 5.x: `qwen3_5` exists in no 4.x.
-    # The profile turns gradient checkpointing off by itself, which is exactly
-    # what makes 5.17 safe here.
-    hf jobs uv run hf/jobs/train.py --flavor a10g-large --timeout 4h \
-        --secrets HF_TOKEN --with transformers==5.17.0 \
-        -- --lang fr --profil qwen35 \
-        --source 'flowcorp-ch/BudgieScribe-data@<commit>:mix/pairs_mix.jsonl' \
-        --out flowcorp-ch/scribe-qwen35-fr-next
-
-`--with transformers==...` installs into the same uv environment PEP-723
-builds from the header above, so `sys.executable` -- the interpreter the
-cloned trainer runs on -- sees it.
-
-No `--selection-module`: `hf jobs uv run` uploads the script and nothing else,
-so a neighbouring file is not in the container. The helper is read from the
-clone the script makes itself. The flag remains an override for a local run.
-
-Each repeatable --source selects ``repo[@revision]:glob`` from a Hub dataset.
-The selected JSONL files are sorted, validated and merged; selection.json in
-the private output checkpoint records the exact Hub commit and content hashes.
-The resulting checkpoint is pushed to a PRIVATE model repo under --out. A
-LoRA profile pushes the merged model plus `adaptateur/`. GGUF conversion and
-evaluation are separate jobs (eval.py); nothing is published from here.
 """
 import argparse
 import json
@@ -103,7 +72,7 @@ ap.add_argument("--base", help="override the profile's Hugging Face base model")
 ap.add_argument("--epochs", type=int, default=2)
 ap.add_argument("--batch", type=int, help="default: the profile's (nano: 8)")
 ap.add_argument("--accum", type=int, help="gradient accumulation; default: the profile's")
-ap.add_argument("--code", default="alexxxcoelho/budgie-scribe", help="GitHub repo to clone")
+ap.add_argument("--code", default="alexxxcoelho/munrel-scribe", help="GitHub repo to clone")
 args = ap.parse_args()
 
 work = Path("/tmp/scribe-work"); work.mkdir(parents=True, exist_ok=True)

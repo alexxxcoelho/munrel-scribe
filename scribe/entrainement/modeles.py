@@ -81,19 +81,19 @@ LORA_CIBLES = ["q_proj", "k_proj", "v_proj", "o_proj",
 LORA_CIBLES_QWEN35 = LORA_CIBLES + ["in_proj_qkv", "in_proj_z", "out_proj"]
 
 # `depot` : le depot Hugging Face de la famille, sous flowcorp-ch. Un depot
-# par famille, les deux langues dedans (BudgieScribe-Nano-fr-Q4_K_M.gguf,
-# BudgieScribe-Nano-en-Q4_K_M.gguf). release/models/manifest.json porte les
+# par famille, les deux langues dedans (MunrelScribe-Nano-fr-Q4_K_M.gguf,
+# MunrelScribe-Nano-en-Q4_K_M.gguf). release/models/manifest.json porte les
 # memes noms : c'est lui que la CI de publication lit.
 PROFILS = {
-    # Le profil publie (BudgieScribe-Nano). Full SFT, fp32 : ne pas toucher,
+    # Le profil publie (MunrelScribe-Nano). Full SFT, fp32 : ne pas toucher,
     # les chiffres de MODELS.md en dependent.
-    "nano": dict(base="Qwen/Qwen3-0.6B", methode="full", depot="BudgieScribe-Nano",
+    "nano": dict(base="Qwen/Qwen3-0.6B", methode="full", depot="MunrelScribe-Nano",
                  lr=1e-5, batch=8, accum=2, template=_QWEN3),
-    "mini": dict(base="Qwen/Qwen3-1.7B", methode="lora", depot="BudgieScribe-Mini",
+    "mini": dict(base="Qwen/Qwen3-1.7B", methode="lora", depot="MunrelScribe-Mini",
                  lr=1e-4, batch=8, accum=2, template=_QWEN3),
-    "standard": dict(base="Qwen/Qwen3-4B", methode="lora", depot="BudgieScribe",
+    "standard": dict(base="Qwen/Qwen3-4B", methode="lora", depot="MunrelScribe",
                      lr=1e-4, batch=4, accum=4, template=_QWEN3),
-    "large": dict(base="Qwen/Qwen3-8B", methode="lora", depot="BudgieScribe-Large",
+    "large": dict(base="Qwen/Qwen3-8B", methode="lora", depot="MunrelScribe-Large",
                   lr=1e-4, batch=2, accum=8, template=_QWEN3),
     # Qwen3.5-0.8B. Deux champs inedits ici : `classe` et `grad_ckpt`.
     #
@@ -115,7 +115,7 @@ PROFILS = {
     # 4 x 4 pour la meme raison : sans checkpointing c'est la memoire
     # d'activation qui contraint, pas les poids (meme lot effectif que mini).
     "qwen35": dict(base="Qwen/Qwen3.5-0.8B-Base", methode="lora",
-                   depot="BudgieScribe-Qwen35", lr=1e-4, batch=4, accum=4,
+                   depot="MunrelScribe-Qwen35", lr=1e-4, batch=4, accum=4,
                    template=_QWEN3, classe="Qwen3_5ForCausalLM", grad_ckpt=False,
                    lora_cibles=LORA_CIBLES_QWEN35),
 }
@@ -123,7 +123,7 @@ NAMESPACE = "flowcorp-ch"
 
 
 def nom_gguf(profil_nom, lang, quant="Q4_K_M"):
-    """Le nom de fichier publie : BudgieScribe-Nano-fr-Q4_K_M.gguf."""
+    """Le nom de fichier publie : MunrelScribe-Nano-fr-Q4_K_M.gguf."""
     return "%s-%s-%s.gguf" % (PROFILS[profil_nom]["depot"], lang, quant)
 
 

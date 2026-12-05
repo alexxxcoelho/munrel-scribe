@@ -1,4 +1,4 @@
-# Evaluating a BudgieScribe build
+# Evaluating a Munrel Scribe build
 
 Four instruments, in this order. A counter never decides alone: every number
 points at outputs that a person then reads.
@@ -26,7 +26,7 @@ from wrong formatting. A wrong amount that reads fluently is the worst failure
 this model can produce, and it is the number to watch first.
 
 The held-out sets are published as
-[flowcorp-ch/BudgieScribe-eval](https://huggingface.co/datasets/flowcorp-ch/BudgieScribe-eval)
+[flowcorp-ch/MunrelScribe-eval](https://huggingface.co/datasets/flowcorp-ch/MunrelScribe-eval)
 so that any build, from anyone, is scored on the same cases.
 
 ## 2. Blind A/B against the current build — LLM judge, mirrored
@@ -44,10 +44,45 @@ Read the result as a sign test: with 80 cases, a z below 1.96 means nothing
 to conclude, and a difference of one point of judge score is noise. The
 project has never merged on a non-significant A/B and does not intend to.
 
+## 2 bis. Jev — the calibrated typed judge (2026-09-19)
+
+Instruments 2 and 3, and the absolute evaluation of a single build, can run on
+**Jev** (TypeSafe System One) through OpenRouter. Jev does not write: it answers
+typed questions — `noul` (a yes/no probability), `choice` (a label), `score` (a
+position on a rubric) — all in one request per case, in about 100 ms.
+
+The judge is calibrated before its numbers count. `jev_calibrate.py` builds
+mechanically labelled cases from `scribe/bancs/cas_reels/` — a good output, then
+the same output with a known fault injected (added negation, invented entity,
+cut proposition, repeated sentence) — and measures, per question, separation,
+Brier and **ECE**. ECE is the number that matters for a probability: when Jev
+says 90 %, does it happen 90 % of the time? Thresholds come from that
+measurement, per language, never from 0.5.
+
+```bash
+python scribe/bancs/jev_calibrate.py fr                     # -> jev_calib_fr.json
+python scribe/bancs/jev_ab.py  base.jsonl cand.jsonl ab.jsonl    --lang en
+python scribe/bancs/jev_eval.py cand.jsonl out.jsonl            --lang fr --mine durs.jsonl
+python scribe/bancs/jev_prefs.py entre.jsonl paires.jsonl --candidats a.jsonl b.jsonl --lang en
+```
+
+Controls are those of §2, on the same 80 real units: mirrored pairs (the winner
+must survive the A/B swap) and forced-tie pairs (identical outputs must be called
+a tie). Measured 2026-09-19 — English: mirror 95.0 %, forced tie 98.8 %; French:
+mirror 86.2 %, forced tie 100 %. **French is the weaker judge** (the model is
+English-first): a French build is decided with less margin, and `fact_changed`
+has no calibrated gate yet (no injected negatives).
+
+A probability may **reject** on its own (inverted negation, invented fact, lost
+proposition, moved meaning); it may never **accept** on its own. That is the
+amended D10: reading still decides, the judge clears the pile and flags
+regressions. `jev_prefs.py` builds DPO/ORPO pairs under the same rule — a
+candidate that trips a gate is never `chosen`, however well it scores.
+
 ## 3. Real dictations through the production path
 
 The check a user feels. Real takes, transcribed by the engine that ships in
-Budgie Echo, then passed through the **runtime** that serves the model
+Munrel Dictate, then passed through the **runtime** that serves the model
 (1,200-byte chunks on sentence boundaries, guard rails, raw text returned on a
 rejected output), then compared to the raw transcript. Compare **pairwise**,
 raw against normalized on the same take, with the mirrored-order and
@@ -78,6 +113,8 @@ input has memorized something, and does not ship.
 | exact 634/634 | on synthetic cases of that family, output identical to the expected string | "the model is perfect at formatting" — the family is what the generator covers |
 | wrong value 7 (0.3 %) | digits differ from the dictated value | fewer is better; zero is the target; anything above 1 % blocks a release |
 | A/B 37 / 30 | wins / losses against the compared build on 80 real units, rest ties | significant only if z ≥ 1.96 |
+| mirror 95 % | the A/B winner survives the A/B swap | a coherence check on the judge, not on the model |
+| ECE 0.09 | when Jev says 90 %, it happens 90 % of the time | above ~0.10, a probability is not a gate |
 
 ## Reproducing the published numbers
 

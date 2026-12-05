@@ -1,0 +1,1 @@
+Everything lowercase, including sentence starts. Proper nouns keep their capital. Apostrophes are STRIPPED ("im", "theres", "cant"). Colloquialisms and spoken vocabulary are KEPT as they are. The final period is usually omitted.

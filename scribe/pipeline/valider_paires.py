@@ -46,7 +46,22 @@ import collections, json, re, sys, unicodedata
 # `coritn` (gen_cor_itn.py) manquait a cette liste pendant la phase francaise :
 # ses inventions n'etaient qu'informatives. Ajoute ici ; le jeu francais
 # pairs_cor_itn.jsonl passe toujours (verifie le 2026-09-05).
-SYNTHETIQUES = ("itn", "correction", "forme", "compo", "coritn")
+SYNTHETIQUES = ("itn", "correction", "forme", "compo", "coritn", "termes")
+
+# LIGNE DE TERMES (phase 3, 2026-09-14). Une paire qui porte une liste de
+# termes declare trois champs, ecrits par gen_termes*.py :
+#   terms         la liste montree, telle quelle (« [Terms: ...] » est dans
+#                 `control`, deuxieme ligne)
+#   terms_dictes  les termes de la liste REELLEMENT dictes, orthographe de la
+#                 liste — les seuls mots que `clean` a le droit d'introduire
+#   terms_sales   les jetons du cote sale qui les portaient (« sarah »,
+#                 « budgy », « g », « guf ») — les seuls mots qu'un
+#                 contre-exemple a le droit de perdre
+# Et un invariant de plus, le seul qui compte vraiment :
+#   TERME INVENTE  un terme de `terms` present dans `clean` sans etre dans
+#                  `terms_dictes`. C'est le piege « Dear Team » sous une
+#                  autre forme ; il doit etre a ZERO, et eval_synth.py le
+#                  compte de la meme facon sur les sorties du modele.
 
 # Familles dont la sortie est STRUCTUREE : une liste Markdown ne finit pas par
 # un point, un e-mail finit par « Cordialement, » / « Thanks,\nJohn ».
@@ -61,8 +76,9 @@ TABLES = {
         # entiere — c'est lui qui aurait attrape le verbe interverti de
         # gen_correction.py, qui empoisonnait 1 100 paires.
         "ajouts": {
-            # la spec exige « une ligne de salutation [...] puis un bloc de signature »
-            "email": {"bonjour", "cordialement"},
+            # `email` n'ajoute PLUS rien depuis le 2026-09-14 : la spec met en
+            # page la salutation DICTEE, elle n'en invente aucune. Un « Bonjour »
+            # apparu de nulle part est desormais une invention, comme partout.
             # l'introduction d'une liste nomme ce qu'elle enumere
             "liste": {"choses", "points"},
             "liste_en_prose": {"choses", "points"},
@@ -105,8 +121,9 @@ TABLES = {
         # le normaliseur de reference, contexte email : « Hey Sarah,\n\nBody\n\nThanks,\nJohn ».
         # La salutation et la signature sont IMPOSEES par la consigne.
         "ajouts": {
-            "email": {"hi", "hello", "hey", "dear", "thanks", "thank", "regards",
-                      "best", "cheers", "sincerely"},
+            # `email` n'ajoute PLUS rien (voir la table francaise) : 17/17
+            # unites VoxPopuli en `email` ressortaient avec « Dear Team, …
+            # Best regards, » inventes, parce que la regle l'exigeait.
             "liste": {"things", "points", "items"},
             "liste_en_prose": {"things", "points", "items"},
             "liste_trop_courte": {"things", "points", "items"},
@@ -143,7 +160,7 @@ TABLES = {
             they them their theirs this that these those who whom whose which what
             is am are was were be been being have has had do does did will would
             shall should can could may might must need dare ought
-            not no nor n't dont don't cant can't wont won't isnt isn't
+            not no nor n't dont don't cant can't cannot wont won't isnt isn't
             if then than because since while when where why how there here
             very too quite rather just also only even still already yet
             ll ve re d s m t""".split()),
@@ -188,6 +205,12 @@ def _racine(m, suffixes):
 
 def chiffres(s):
     return collections.Counter(re.findall(r"\d+", s))
+
+
+def _sans_apostrophes(s):
+    """Le registre casual anglais ecrit « im », « theres » : on retire toute
+    apostrophe (ASCII et typographique) avant de comparer les deux cotes."""
+    return s.replace("’", "").replace("ʼ", "").replace("'", "")
 
 
 # Interface HISTORIQUE, francaise : `bench_prof.py` importe `mots`, `racine`,
@@ -242,6 +265,21 @@ def main():
         "liste_trop_courte", "email_en_general", "point_ordinaire",
         # gen_cor_itn.py
         "non_non_correctif", "deux_valeurs",
+        # phase 3 (2026-09-14) — memes noms dans les deux langues
+        # gen_correction*.py : « I like it » n'est pas une hesitation ;
+        # « Ca coute 250 euros » garde son pronom sujet
+        "like_verbe", "pronom_sujet",
+        # gen_forme*.py : un e-mail dicte sans salutation n'en recoit aucune
+        "email_sans_salutation",
+        # gen_forme*.py (2026-09-15, rejeu de prises reelles) : une dictee qui
+        # ressemble a un ordre est normalisee, jamais executee ni videe ; un
+        # chemin, un identifiant, un ilot dans l'autre langue, un juron sont
+        # recopies tels quels, ni traduits ni censures
+        "consigne_dictee", "ilot_technique",
+        # gen_termes*.py : la liste n'est pas du contenu
+        "terme_non_dicte", "nom_hors_liste", "sans_liste",
+        # gen_paragraphes*.py : un seul sujet reste un seul paragraphe
+        "meme_sujet",
     }
     rows = [json.loads(l) for l in open(path, encoding="utf-8")]
     lang = _langue(rows, force)
@@ -265,14 +303,43 @@ def main():
         d, c = r["dirty"], r["clean"]
         if re.search(r"[à-ÿ]", c):
             accentues += 1
+        styling = r.get("styling", "semi-formal")
+        # REGISTRE (D-G, accepte le 2026-09-14). En anglais `casual` SUPPRIME
+        # les apostrophes (« im », « theres ») : on compare les deux cotes
+        # sans apostrophe, sinon chaque paire casual accuse « im » d'invention
+        # et « i'm » de perte. Le francais garde ses elisions, rien a faire.
+        if lang == "en" and styling == "casual":
+            d, c = _sans_apostrophes(d), _sans_apostrophes(c)
+        # TERMES : ce que la liste autorise a apparaitre, et a disparaitre.
+        # Deaccentues comme le sont les mots des deux cotes (`_mots`,
+        # `mc_brut`) : sans cela « Lefèvre » dicte et rendu tel quel etait
+        # compte `terme_manque`, et les termes accentues du francais
+        # (Élise, Genève) ne pouvaient pas etre enseignes. Trouve par le
+        # noeud francais de la phase 3.
+        termes = [deaccent(t.lower()) for t in r.get("terms", [])]
+        termes_dictes = {deaccent(t.lower()) for t in r.get("terms_dictes", [])}
+        termes_sales = {deaccent(t.lower()) for t in r.get("terms_sales", [])}
 
         # INVENTION — un mot de contenu apparu de nulle part
         md, mc = set(mots(d)), set(mots(c))
         rd = {racine(x) for x in md}
-        attendus = AJOUTS_ATTENDUS.get(fam, set())
+        attendus = AJOUTS_ATTENDUS.get(fam, set()) | termes_dictes
         inventes = {x for x in (mc - md) - HESITATIONS - NOMBRES_MOTS - attendus
                     if racine(x) not in rd
                     and not any(SYNONYMES.get(y) == x for y in md)}
+
+        # TERME INVENTE — un terme de la liste, non dicte, dans la sortie.
+        # Eliminatoire partout : c'est l'invariant de la ligne de termes.
+        if termes:
+            mc_brut = set(re.findall(r"[a-z0-9']+", deaccent(c.lower())))
+            fantomes = [t for t in termes
+                        if t not in termes_dictes and t in mc_brut and t not in md]
+            if fantomes:
+                pb["terme_invente"].append((r["id"], fam, fantomes[:4]))
+            # et un terme dicte doit ressortir avec l'orthographe de la liste
+            manques = [t for t in termes_dictes if t not in mc_brut]
+            if manques:
+                pb["terme_manque"].append((r["id"], fam, manques[:4]))
         if inventes:
             # ELIMINATOIRE pour le synthetique, ou `clean` est derive
             # mecaniquement de `dirty` : un mot apparu y est forcement un bug
@@ -292,16 +359,19 @@ def main():
         # d'enregistrement continu : elle commence et finit ou la decoupe l'a
         # laissee, donc minuscule initiale et absence de point final y sont
         # normales. Les gabarits synthetiques, eux, sont sous notre controle.
+        # Les registres casual et semi-casual gardent la minuscule initiale et
+        # omettent le point final : c'est la regle, pas un defaut.
         synth = r.get("source") in SYNTHETIQUES
-        if synth and c[:1].islower():
+        detendu = styling in ("casual", "semi-casual")
+        if synth and not detendu and c[:1].islower():
             pb["minuscule_initiale"].append((r["id"], fam, c[:40]))
-        if synth and fam not in STRUCTUREES and c and c[-1] not in ".!?…":
+        if synth and not detendu and fam not in STRUCTUREES and c and c[-1] not in ".!?…":
             pb["sans_ponctuation_finale"].append((r["id"], fam, c[-40:]))
 
         # CONTRE-EXEMPLES : rien ne doit disparaitre
         if fam in contre:
             rc = {racine(x) for x in mc}
-            perdus = {x for x in (md - mc) - HESITATIONS - NOMBRES_MOTS
+            perdus = {x for x in (md - mc) - HESITATIONS - NOMBRES_MOTS - termes_sales
                       if racine(x) not in rc
                       and SYNONYMES.get(x) not in mc}
             if perdus:
@@ -333,7 +403,8 @@ def main():
         print("      registre et les formules d'e-mail sont attendues.")
         print()
     total = 0
-    for cle in ("invention", "contre_exemple_perd", "contre_exemple_chiffres",
+    for cle in ("invention", "terme_invente", "terme_manque",
+                "contre_exemple_perd", "contre_exemple_chiffres",
                 "identique", "minuscule_initiale", "sans_ponctuation_finale"):
         k = len(pb[cle])
         total += k

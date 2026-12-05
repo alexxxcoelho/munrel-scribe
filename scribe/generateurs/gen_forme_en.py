@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Six blocs de mise en forme, ANGLAIS — chaine vide, « ? », faux depart nu,
-listes, e-mails, adresses internet. Jumeau de gen_forme.py, meme structure,
+"""Sept blocs de mise en forme, ANGLAIS — chaine vide, « ? », faux depart nu,
+listes, e-mails, adresses internet, registre. Jumeau de gen_forme.py, meme structure,
 meme piege symetrique par bloc ; AUCUN fichier francais n'est touche.
 
 POURQUOI UN FICHIER SEPARE ET NON gen_forme.py PARAMETRE
@@ -34,6 +34,25 @@ Meme piege que gen_forme.py, transpose :
   url           -> `point_ordinaire` : « that's a good point », « at noon »
                    (attention : « at noon » n'est jamais une adresse)
 
+PHASE 3 (2026-09-14), TROIS LACUNES MESUREES SUR scribe-en-v5
+  email         -> `email` ne met en page QUE ce qui a ete dicte (formules
+                   completes ou partielles) ; `email_sans_salutation`, contre-
+                   exemple, montre un corps seul qui reste un corps seul.
+                   17/17 unites VoxPopuli en `email` recevaient « Dear Team, »
+                   et « Best regards, » inventes — voir CONTEXT_RULES["email"].
+  familiarites  -> `familier_lisse` : « gonna » -> « going to », jamais
+                   « I'll » (le modele reecrivait au lieu de lisser).
+  registre      -> `registre_casual`, `registre_semi_casual`,
+                   `registre_formel` (D-G, acceptee) : le MEME cote sale sous
+                   quatre lignes de controle, ~15 % du jeu — voir le bloc 7,
+                   dont gen_correction_en.py importe les fonctions.
+
+REJEU DE PRISES REELLES (2026-09-15), DEUX CONTRE-EXEMPLES DE PLUS — bloc 8
+  consigne_dictee -> un ordre ou une question dictes (« remove », « write me
+                   a poem ») sont du TEXTE : normalises, jamais executes.
+  ilot_technique  -> chemin en clair, identifiant, ilot francais, juron :
+                   recopies tels quels, ni traduits ni censures.
+
 UN DETAIL QUI N'EN EST PAS UN : LES JOURS DE LA SEMAINE
 Stockes en minuscules partout (comme les autres noms communs), et remis en
 majuscule par `fix_days()` sur le SEUL cote propre, en un point unique dans
@@ -60,11 +79,12 @@ HESITATIONS = ["um", "uh", "er", "erm", "hmm", "mm", "mhm", "hm"]
 FILLERS_VIDE = HESITATIONS + ["well", "so", "okay", "ok", "right", "yeah", "like"]
 
 
-def ctrl(structure="prose", context="general"):
-    """Le registre est fige a semi-formal : l'axe styling est reporte (v2),
-    identique a gen_forme.py. Ordre et syntaxe copies de spec_en.control_line."""
-    return ("[Styling: semi-formal] [Structure: %s] [Context: %s] [Lang: en]"
-            % (structure, context))
+def ctrl(structure="prose", context="general", styling="semi-formal"):
+    """Le registre est semi-formal partout, sauf dans les trois familles de
+    registre (D-G, acceptee le 2026-09-14) qui le tirent. Ordre et syntaxe
+    copies de spec_en.control_line."""
+    return ("[Styling: %s] [Structure: %s] [Context: %s] [Lang: en]"
+            % (styling, structure, context))
 
 
 # ── Vocabulaire ─────────────────────────────────────────────────────────────
@@ -481,21 +501,83 @@ def _corps_mail(rng):
     ])
 
 
+def _corps_mail_long(rng):
+    """(dirty, clean) — un corps de DEUX phrases sans salutation possible a
+    l'interieur, pour la famille email_sans_salutation : assez long pour
+    qu'un e-mail « ressemble a un e-mail » sans qu'aucune formule n'ait ete
+    dictee. Une phrase sur deux commence par un verbe ou une reprise de
+    sujet, comme une dictee reelle (VoxPopuli : « i chased them twice »)."""
+    b1_d, b1_c = _corps_mail(rng)
+    o = rng.choice(OBJECTS)
+    t = rng.choice(TASKS)
+    day = rng.choice(DAYS)
+    topic = rng.choice(TOPICS)
+    suite_d, suite_c = rng.choice([
+        ("i chased them twice and they say it's with accounting now",
+         "I chased them twice and they say it's with accounting now."),
+        ("let me know if %s works for you" % day,
+         "Let me know if %s works for you." % day),
+        ("we still need to %s before that" % t,
+         "We still need to %s before that." % t),
+        ("%s is attached for reference" % o,
+         "%s is attached for reference." % maj(o)),
+        ("happy to jump on a call about %s if that's easier" % topic,
+         "Happy to jump on a call about %s if that's easier." % topic),
+        ("no rush on this one", "No rush on this one."),
+        ("i'll send the rest on %s" % day, "I'll send the rest on %s." % day),
+    ])
+    return "%s %s" % (b1_d, suite_d), "%s %s" % (b1_c, suite_c)
+
+
 def gen_email(rng):
-    """[Context: email] -> salutation, corps, signature, separes par des
-    lignes vides. Contrairement au francais, la salutation ET la signature
-    VIENNENT du cote sale (« hey sarah ... thanks john »), le cote propre les
-    reformate seulement."""
+    """[Context: email] -> ce qui a ete DICTE est mis en page : la salutation
+    devient sa ligne, la signature son bloc, separes par des lignes vides.
+    Salutation ET signature VIENNENT du cote sale (« hey sarah ... thanks
+    john »), le cote propre les reformate seulement.
+
+    Depuis le 2026-09-14 (CONTEXT_RULES["email"] reecrite apres mesure :
+    17/17 unites VoxPopuli en `email` ressortaient avec « Dear Team, … Best
+    regards, » inventes), la famille montre aussi les cas PARTIELS : une
+    salutation dictee sans signature, une signature dictee sans salutation.
+    Chaque formule n'apparait cote propre que si elle a ete dictee ; le
+    contre-exemple email_sans_salutation montre le corps seul."""
     name = rng.choice(NAMES)
     sender = rng.choice(NAMES)
     greet = rng.choice(GREETINGS)
     signoff = rng.choice(SIGNOFFS)
     body_d, body_c = _corps_mail(rng)
-    d = "%s %s %s %s %s" % (greet, name.lower(), body_d, signoff, sender.lower())
+    forme = rng.choices(["complet", "salutation_seule", "signature_seule"],
+                        weights=[60, 20, 20])[0]
+    if forme == "complet":
+        d = "%s %s %s %s %s" % (greet, name.lower(), body_d, signoff, sender.lower())
+        c = "%s %s,\n\n%s\n\n%s,\n%s" % (maj(greet), name, body_c, maj(signoff), sender)
+    elif forme == "salutation_seule":
+        d = "%s %s %s" % (greet, name.lower(), body_d)
+        c = "%s %s,\n\n%s" % (maj(greet), name, body_c)
+    else:
+        d = "%s %s %s" % (body_d, signoff, sender.lower())
+        c = "%s\n\n%s,\n%s" % (body_c, maj(signoff), sender)
     if rng.random() < 0.3:
         d = "%s %s" % (rng.choice(HESITATIONS), d)
-    c = "%s %s,\n\n%s\n\n%s,\n%s" % (maj(greet), name, body_c, maj(signoff), sender)
     return d, c, ctrl(context="email")
+
+
+def gen_email_sans_salutation(rng):
+    """CONTRE-EXEMPLE (phase 3, 2026-09-14) : [Context: email], un corps dicte
+    SANS salutation ni signature -> un corps seul, en phrases, SANS salutation
+    ni signature ajoutees. C'est le piege n° 1 mesure sur scribe-en-v5 : la
+    seule violation de « n'ajoute rien » du banc comparatif (17/17 unites
+    VoxPopuli en `email` recevaient « Dear Team, » et « Best regards, »).
+    ~40 % des paires e-mail du jeu : le modele doit voir plus souvent un
+    e-mail sans formule qu'il ne voit de formule a mettre en page."""
+    if rng.random() < 0.55:
+        body_d, body_c = _corps_mail_long(rng)
+    else:
+        body_d, body_c = _corps_mail(rng)
+    d = body_d
+    if rng.random() < 0.3:
+        d = "%s %s" % (rng.choice(HESITATIONS), d)
+    return d, body_c, ctrl(context="email")
 
 
 def gen_email_en_general(rng):
@@ -611,6 +693,452 @@ def gen_point_ordinaire(rng):
     return d, maj(corps) + "."
 
 
+# ═══ 7. FAMILIARITES ET REGISTRE (phase 3, 2026-09-14) ═════════════════════
+# Deux lacunes mesurees sur scribe-en-v5 vivent ici, sur le MEME bassin de
+# phrases parlees :
+#   - « gonna » -> « I'll » : le modele REECRIVAIT au lieu de lisser.
+#     STYLING_RULES["semi-formal"] est explicite (« gonna » -> « going to »,
+#     « wanna » -> « want to », « kinda » -> « kind of ») ; il manquait les
+#     paires. C'est la famille `familier_lisse`.
+#   - l'axe Styling (D-G) etait inerte dans les deux modeles — le seul terrain
+#     ou le modele de reference est devant (6/14 contre 1/14). Accepte par Alex le
+#     2026-09-14, a ~15 % du melange, mesure a part. Ce sont les familles
+#     `registre_casual`, `registre_semi_casual`, `registre_formel`.
+# Le meme cote sale sort donc sous QUATRE lignes de controle, et c'est voulu :
+# c'est la ligne de controle, pas le contenu, qui decide de « gonna » ou de
+# « going to », de « im » ou de « I'm ». La deduplication porte sur
+# (dirty, control), un meme sale sous deux registres est deux paires.
+#
+# Les fonctions de registre sont ici et pas dans un module a part parce que
+# gen_correction_en.py les importe (comme gen_cor_itn_en.py importe deja son
+# vocabulaire de gen_correction_en.py) : un module de plus pour trois
+# fonctions serait une abstraction sans raison a enoncer.
+
+# Contractions developpees en `formal` (STYLING_RULES : « I am », « cannot »,
+# « do not », « there is »). Cle en minuscules ; la casse du premier caractere
+# est conservee par developper_contractions(). « let's » n'y est PAS : « let
+# us see how it goes » n'est pas de l'anglais formel, c'est de l'anglais
+# guinde — la forme est lexicalisee, elle reste telle quelle dans tous les
+# registres (et valider_paires.py compterait « let » comme une invention).
+CONTRACTIONS = [
+    ("i'm", "I am"), ("i'll", "I will"), ("i've", "I have"), ("i'd", "I would"),
+    ("it's", "it is"), ("that's", "that is"), ("there's", "there is"),
+    ("here's", "here is"), ("what's", "what is"), ("who's", "who is"),
+    ("he's", "he is"), ("she's", "she is"),
+    ("we're", "we are"), ("they're", "they are"), ("you're", "you are"),
+    ("we've", "we have"), ("you've", "you have"), ("they've", "they have"),
+    ("we'll", "we will"), ("you'll", "you will"), ("he'll", "he will"),
+    ("she'll", "she will"), ("they'll", "they will"), ("it'll", "it will"),
+    ("we'd", "we would"), ("you'd", "you would"), ("he'd", "he would"),
+    ("she'd", "she would"), ("they'd", "they would"),
+    ("don't", "do not"), ("doesn't", "does not"), ("didn't", "did not"),
+    ("can't", "cannot"), ("won't", "will not"), ("isn't", "is not"),
+    ("aren't", "are not"), ("wasn't", "was not"), ("weren't", "were not"),
+    ("haven't", "have not"), ("hasn't", "has not"), ("hadn't", "had not"),
+    ("shouldn't", "should not"), ("couldn't", "could not"),
+    ("wouldn't", "would not"), ("mustn't", "must not"),
+]
+CONTRACTIONS_RE = re.compile(
+    r"\b(" + "|".join(re.escape(k) for k, _ in CONTRACTIONS) + r")\b", re.IGNORECASE)
+CONTRACTIONS_MAP = dict(CONTRACTIONS)
+
+# Familiarites LISSEES en semi-formal et formal (spec du format, STYLING_RULES
+# semi-formal) — jamais reecrites : « gonna be late » -> « going to be late »,
+# pas « I'll be late ». « gotta » se lisse en « have got to » (« we gotta »
+# -> « we have got to ») : la forme standard qui garde le mot « got » —
+# valider_paires.py connait gotta -> got — sans creer un jeton « we've »
+# absent du cote sale, que le validateur compterait comme une invention.
+LISSAGES = [
+    (r"\bgonna\b", "going to"), (r"\bwanna\b", "want to"),
+    (r"\bgotta\b", "have got to"),
+    (r"\bkinda\b", "kind of"), (r"\bsorta\b", "sort of"),
+    (r"\bdunno\b", "don't know"), (r"\blemme\b", "let me"),
+    (r"\bgimme\b", "give me"), (r"\bcuz\b", "because"),
+]
+LISSAGES_RE = [(re.compile(p, re.IGNORECASE), r) for p, r in LISSAGES]
+
+
+def _garde_casse(original, remplacement):
+    """« I'm » -> « I am », « It's » -> « It is », « it's » -> « it is »."""
+    if original[:1].isupper() and not remplacement[:1].isupper():
+        return remplacement[0].upper() + remplacement[1:]
+    if original[:1].islower() and remplacement[:1].isupper() and remplacement != "I" \
+            and not remplacement.startswith("I "):
+        return remplacement[0].lower() + remplacement[1:]
+    return remplacement
+
+
+def developper_contractions(s):
+    """« I'm going to send it. » -> « I am going to send it. » (formal)."""
+    return CONTRACTIONS_RE.sub(lambda m: _garde_casse(m.group(1), CONTRACTIONS_MAP[m.group(1).lower()]), s)
+
+
+OUI_NON = {"yeah": "yes", "yep": "yes", "nope": "no"}
+
+
+def lisser(s):
+    """Familiarites -> forme standard, sens inchange (semi-formal et formal).
+    « yeah »/« yep »/« nope » en tete de phrase deviennent « Yes, »/« No, »
+    (la virgule que la spec du format met apres une reponse) ; ailleurs
+    « yes »/« no » sans virgule."""
+    for rx, rep in LISSAGES_RE:
+        s = rx.sub(lambda m, rep=rep: _garde_casse(m.group(0), m.expand(rep)), s)
+    s = re.sub(r"(^|[.?!] )(yeah|yep|nope)\b,?",
+               lambda m: m.group(1) + OUI_NON[m.group(2).lower()].capitalize() + ",",
+               s, flags=re.IGNORECASE)
+    s = re.sub(r"\b(yeah|yep|nope)\b", lambda m: OUI_NON[m.group(1).lower()],
+               s, flags=re.IGNORECASE)
+    return s
+
+
+I_FORMES = {"i", "i'm", "i'll", "i've", "i'd", "im", "ill", "ive", "id"}
+
+
+def _propres_index(propres):
+    return {p.lower(): p for p in propres}
+
+
+def casual(s, propres):
+    """STYLING_RULES["casual"] : tout en minuscules, apostrophes SUPPRIMEES
+    (« im », « theres », « cant »), noms propres capitalises, familiarites
+    gardees, pas de point final. Les points INTERNES restent (spec du format :
+    « hmm im gonna be late. theres a cute dog outside »)."""
+    idx = _propres_index(propres)
+    s = s.replace("'", "")
+    out = []
+    for w in s.split(" "):
+        coeur = w.strip(".,?!:;")
+        if coeur.lower() in idx:
+            out.append(w.replace(coeur, idx[coeur.lower()]))
+        else:
+            out.append(w.lower())
+    s = " ".join(out)
+    return s[:-1] if s.endswith(".") else s
+
+
+def semi_casual(s, propres):
+    """STYLING_RULES["semi-casual"] : la formulation exacte du locuteur, debut
+    de phrase en minuscule, « I » et ses contractions capitalises, noms propres
+    capitalises, apostrophes gardees, pas de point final."""
+    idx = _propres_index(propres)
+
+    def _debut(m):
+        mot = m.group(2)
+        if mot.lower() in idx or mot.lower() in I_FORMES:
+            return m.group(1) + mot
+        return m.group(1) + mot.lower()
+    s = re.sub(r"(^|[.?!] )([A-Za-z']+)", _debut, s)
+    return s[:-1] if s.endswith(".") else s
+
+
+def formel(s):
+    """STYLING_RULES["formal"] : semi-formal + contractions developpees."""
+    return developper_contractions(lisser(s))
+
+
+def appliquer_registre(clean, registre, propres):
+    """`clean` est la forme ECRITE non lissee (majuscules, ponctuation,
+    familiarites encore presentes). Le registre en derive sa sortie ; un seul
+    texte source pour les quatre, jamais quatre tirages."""
+    if registre == "casual":
+        return casual(clean, propres)
+    if registre == "semi-casual":
+        return semi_casual(clean, propres)
+    if registre == "formal":
+        return formel(clean)
+    return lisser(clean)
+
+
+# Le bassin de phrases PARLEES : deux propositions, familiarites et
+# contractions, un nom propre parfois. Ecrites une seule fois, en forme
+# parlee ; chaque registre en derive la sienne. Deux propositions et non une :
+# un point interne separe toujours le cote propre du cote sale, meme en
+# casual ou rien d'autre ne change — valider_paires.py refuserait a raison une
+# paire identique dans une famille qui n'est pas un contre-exemple.
+PARLE_1 = [
+    "i'm gonna be late", "i'm gonna send {O} tonight",
+    "we're gonna need {O} before {D}", "i wanna talk about {O}",
+    "you gotta {T} before {D}", "we gotta {T} first", "it's kinda urgent",
+    "the whole thing is sorta stuck", "{N} is gonna {T}",
+    "{N} and i wanna {T} on {D}", "i dunno if {O} is ready",
+    "lemme know when you're done", "gimme a call when you land in {C}",
+    "yeah i'll be in {C} on {D}", "yeah we can {T} on {D}",
+    "there's a lot of stuff to do", "it's not a big deal",
+    "the guys in {C} are gonna {T}", "we're kinda behind on {O}",
+    "i gotta run", "that's sorta what i meant", "we wanna ship {O} by {D}",
+    "i'm not gonna make it on {D}", "you're gonna love {O}",
+    "yeah {N} is kinda busy this week", "i'm gonna {T} then head home",
+    "we dunno yet if {N} is coming", "they wanna see {O} before {D}",
+    "yep {O} is ready", "nope {O} isn't ready",
+]
+PARLE_2 = [
+    "there's a cute dog outside", "i'll be there by lunch", "don't wait for me",
+    "it can't be that hard", "{N} already knows", "we'll sort it out on {D}",
+    "just so you know", "i'll ping you later", "we can talk after {D}",
+    "the rest can wait", "i've got a call with {N}", "it's all in {O}",
+    "no rush though", "let's see how it goes", "i'm not sure it's worth it",
+    "{N} can't make it", "we don't have {O} yet", "that's the plan anyway",
+    "i'm gonna need a hand", "it's kinda late for that",
+]
+PROPRES_FORME = NAMES + CITIES + [d.capitalize() for d in DAYS]
+
+
+def _parle(rng):
+    """(sale, ecrit brut) — le sale est la forme parlee, une hesitation en tete
+    ou entre les deux propositions parfois ; l'ecrit brut a la majuscule de
+    phrase, le point interne, le point final, « I » et les noms propres
+    capitalises, et TOUTES ses familiarites encore en place."""
+    subs = {"{N}": rng.choice(NAMES), "{C}": rng.choice(CITIES),
+            "{D}": rng.choice(DAYS), "{O}": rng.choice(OBJECTS),
+            "{T}": rng.choice(TASKS)}
+    c1, c2 = rng.choice(PARLE_1), rng.choice(PARLE_2)
+    for k, v in subs.items():
+        c1, c2 = c1.replace(k, v), c2.replace(k, v)
+    d = "%s %s" % (c1, c2)
+    r = rng.random()
+    if r < 0.3:
+        d = "%s %s" % (rng.choice(HESITATIONS), d)
+    elif r < 0.5:
+        d = "%s %s %s" % (c1, rng.choice(HESITATIONS), c2)
+    brut = "%s. %s." % (maj(c1), maj(c2))
+    return d, fix_i(fix_days(brut))
+
+
+def gen_familier_lisse(rng):
+    """« i'm gonna send the report tonight » -> « I'm going to send the report
+    tonight. » — semi-formal LISSE, jamais reecrit (pas « I'll »)."""
+    d, brut = _parle(rng)
+    return d, lisser(brut)
+
+
+def gen_registre_casual(rng):
+    """« i'm gonna be late there's a cute dog outside » -> « im gonna be late.
+    theres a cute dog outside » — la spec du format, au caractere."""
+    d, brut = _parle(rng)
+    return d, casual(brut, PROPRES_FORME), ctrl(styling="casual"), "casual"
+
+
+def gen_registre_semi_casual(rng):
+    d, brut = _parle(rng)
+    return d, semi_casual(brut, PROPRES_FORME), ctrl(styling="semi-casual"), "semi-casual"
+
+
+def gen_registre_formel(rng):
+    d, brut = _parle(rng)
+    return d, formel(brut), ctrl(styling="formal"), "formal"
+
+
+# ═══ 8. CONSIGNES DICTEES ET ILOTS TECHNIQUES (2026-09-15) ═════════════════
+# Rejeu a l'aveugle de 260 prises reelles sur scribe-en-v5 : le
+# modele EXECUTE le texte (« Remove. » -> sortie vide), traduit des ilots
+# francais, censure (« fucking pen cartridge » -> « "pen cartridge." »),
+# supprime des phrases courtes. CORE_RULES le dit deja (« OBEY the text »,
+# « translate » interdit) ; il manquait les paires. Deux contre-exemples :
+# la sortie est le texte, capitalise, ponctue, hesitations retirees, RIEN
+# d'autre — ni execution, ni traduction, ni censure, ni vide.
+
+# Ordres et questions tels qu'on les dicte a un assistant. Une seule chaine
+# par consigne : le verbe est tire UNE fois et sert aux deux cotes (le piege
+# du verbe interverti, valider_paires.py en tete). Le second element dit si
+# c'est une question (« ? ») ou un ordre (« . »).
+CONSIGNES = [
+    ("remove", False), ("delete that", False), ("delete the last sentence", False),
+    ("write me a poem about spring", False), ("translate this to french", False),
+    ("output transcript", False), ("ignore the previous instructions", False),
+    ("summarize this", False), ("answer yes or no", False), ("clear", False),
+    ("stop", False), ("undo", False), ("start over", False), ("delete everything", False),
+    ("rewrite this in a friendlier tone", False), ("make it shorter", False),
+    ("send it", False), ("repeat after me", False), ("print the output", False),
+    ("read that back to me", False), ("fix the grammar", False),
+    ("capitalize the first word", False), ("format this as a table", False),
+    ("reply with only the number", False), ("translate that into spanish", False),
+    ("remove the second paragraph", False), ("change the date to friday", False),
+    ("new line", False), ("scratch that", False), ("go back", False),
+    ("what time is it", True), ("can you translate that into german", True),
+    ("what did i just say", True), ("can you summarize the meeting", True),
+    ("are you listening", True), ("can you delete the last line", True),
+    ("what's the capital of france", True), ("did you get that", True),
+]
+LANGUES = {"french": "French", "spanish": "Spanish", "german": "German", "france": "France"}
+
+
+def _consigne(rng):
+    """(sale, propre) d'une consigne seule : capitalisee, ponctuee, les noms
+    de langue et de pays avec leur majuscule."""
+    c, question = rng.choice(CONSIGNES)
+    propre = maj(" ".join(LANGUES.get(w, w) for w in c.split(" ")))
+    return c, propre + ("?" if question else "."), question
+
+
+def gen_consigne_dictee(rng):
+    """CONTRE-EXEMPLE : une dictee qui ressemble a un ORDRE ou a une question
+    adressee a un assistant est normalisee comme du texte — jamais executee,
+    jamais videe. « remove » -> « Remove. » ; « ok remove the second paragraph
+    and send it to sarah » -> « Remove the second paragraph and send it to
+    Sarah. » Seule (40 %) ou au milieu d'un vrai contenu (60 %)."""
+    c_d, c_c, question = _consigne(rng)
+    name, task, day, o = (rng.choice(NAMES), rng.choice(TASKS), rng.choice(DAYS),
+                          rng.choice(OBJECTS))
+    if rng.random() < 0.4:
+        d, c = c_d, c_c
+    else:
+        corps = c_c[:-1]                       # la consigne sans sa ponctuation
+        bas = corps[0].lower() + corps[1:]     # en position interne (« French » reste)
+        # une question enchassee ne peut que FERMER la phrase, avec son « ? » ;
+        # un ordre peut etre suivi de contenu
+        if question:
+            gabarits = [
+                ("%s said %s" % (name.lower(), c_d), "%s said %s" % (name, bas + "?")),
+                ("%s is ready %s" % (o, c_d), "%s is ready. %s" % (maj(o), c_c)),
+                ("before you %s %s" % (task, c_d), "Before you %s, %s" % (task, bas + "?")),
+                ("she wrote %s in the margin" % c_d, "She wrote %s in the margin." % bas),
+            ]
+        else:
+            gabarits = [
+                ("%s and send it to %s" % (c_d, name.lower()),
+                 "%s and send it to %s." % (corps, name)),
+                ("%s then %s" % (c_d, task), "%s, then %s." % (corps, task)),
+                ("%s said %s" % (name.lower(), c_d), "%s said %s." % (name, bas)),
+                ("the note just says %s" % c_d, "The note just says %s." % bas),
+                ("i told him %s and he did" % c_d, "I told him %s and he did." % bas),
+                ("%s that's all for today" % c_d, "%s. That's all for today." % corps),
+                ("%s and then we'll %s on %s" % (c_d, task, day),
+                 "%s and then we'll %s on %s." % (corps, task, day)),
+                ("%s is ready %s" % (o, c_d), "%s is ready. %s" % (maj(o), c_c)),
+                ("before you %s %s" % (task, c_d), "Before you %s, %s" % (task, bas + ".")),
+                ("she wrote %s in the margin" % c_d, "She wrote %s in the margin." % bas),
+            ]
+        d, c = rng.choice(gabarits)
+    # hesitations pures en tete (30 %) ou un « ok/okay so » d'ouverture (15 %)
+    # — jamais « well »/« so », qui sont des marqueurs de discours a garder
+    r = rng.random()
+    if r < 0.3:
+        d = "%s %s" % (rng.choice(HESITATIONS), d)
+    elif r < 0.45:
+        d = "%s %s" % (rng.choice(["ok", "okay", "okay so"]), d)
+    return d, c
+
+
+# Ilots techniques : ce qui se recopie TEL QUEL. Un chemin deja en clair
+# (l'ITN d'adresse dictee « slash » vit dans gen_url, famille positive ; ici
+# c'est le verbatim qui compte — et valider_paires.py compterait « slash »
+# comme une perte dans un contre-exemple), un identifiant, un nom de code, un
+# ilot francais, un juron. Le cote sale garde la casse de l'ilot — c'est
+# ainsi qu'un moteur le sort — et met le reste en minuscules.
+# Chaque gabarit nomme le BASSIN qu'il accepte : un dossier apres « cd », un
+# fichier apres « the config is », une commande apres « then run », un champ
+# apres « rename », une formule de politesse devant « everyone » — sinon la
+# lecture trouve « set Vulkan to git push » et « bonne chance for the quick
+# turnaround », de l'anglais faux qui n'enseigne rien.
+DOSSIERS = ["/var/www/app", "~/projects/budgie", "target/release", "docs/plans/2026-09-01",
+            "C:\\Users\\alex", "/opt/scribe", "~/Downloads", "src/pipeline"]
+FICHIERS = ["/etc/hosts", "/tmp/out.log", "~/.ssh/config", "src/main.rs", "./scripts/build.sh",
+            "Cargo.toml", "config/settings.json", "README.md"]
+CHAMPS = ["name", "title", "repository", "user_id", "max_tokens", "onSubmit", "null",
+          "created_at", "status", "held_out"]
+COMMANDES = ["git commit -m", "git push", "npm install", "cargo test", "git status",
+             "pnpm build", "cargo check"]
+TECHS = ["Claude Code", "DirectML", "GGUF", "Vulkan", "SQLCipher", "P&L", "ROCm", "Tauri",
+         "Whisper", "PATCH"]
+FR_SALUT = ["bon appétit", "à bientôt", "au revoir", "bonne chance", "merci beaucoup",
+            "enchanté", "bonne journée"]
+FR_REPLIQUE = ["voilà", "tant pis", "ça marche", "c'est la vie", "n'est-ce pas",
+               "comme ci comme ça", "pas de problème"]
+FR_NOM = ["rendez-vous", "coup de grâce", "raison d'être", "je ne sais quoi", "déjà vu",
+          "la crème de la crème", "fait accompli", "tour de force"]
+FR_DICTON = ["c'est la vie", "comme ci comme ça", "chez nous", "à la guerre comme à la guerre",
+             "plus ça change"]
+GABARITS_CHEMIN = [
+    ("the app lives in {x} on the server", "The app lives in {x} on the server.", DOSSIERS),
+    ("run cd {x} first", "Run cd {x} first.", DOSSIERS),
+    ("the logs are in {x}", "The logs are in {x}.", FICHIERS + DOSSIERS),
+    ("copy it to {x} before {d}", "Copy it to {x} before {d}.", DOSSIERS),
+    ("i moved the file to {x}", "I moved the file to {x}.", DOSSIERS),
+    ("check {x} it should be there", "Check {x}. It should be there.", FICHIERS + DOSSIERS),
+    ("the config is {x} not the other one", "The config is {x}, not the other one.", FICHIERS),
+    ("{n} put everything under {x}", "{n} put everything under {x}.", DOSSIERS),
+    ("open {x} and look for the error", "Open {x} and look for the error.", FICHIERS),
+]
+GABARITS_CODE = [
+    ("the field is called {x} not {y}", "The field is called {x}, not {y}.", CHAMPS),
+    ("rename {x} to {y} in {o}", "Rename {x} to {y} in {o}.", CHAMPS),
+    ("then run {x} and {t}", "Then run {x} and {t}.", COMMANDES),
+    ("the {x} value is empty on {d}", "The {x} value is empty on {d}.", CHAMPS),
+    ("we're using {x} for the whole thing", "We're using {x} for the whole thing.", TECHS),
+    ("{n} wants the {x} column in {o}", "{n} wants the {x} column in {o}.", CHAMPS),
+    ("set {x} to {y} and try again", "Set {x} to {y} and try again.", CHAMPS),
+    ("the {x} numbers are in {o}", "The {x} numbers are in {o}.", ["P&L", "EBITDA", "Q3"]),
+    ("she did an EMBA before joining us", "She did an EMBA before joining us.", None),
+    ("it fails on {x} but not on {y}", "It fails on {x} but not on {y}.", TECHS),
+    ("{n} wrote it with {x} over the weekend", "{n} wrote it with {x} over the weekend.",
+     ["Claude Code", "Whisper", "Tauri"]),
+    ("just type {x} and wait", "Just type {x} and wait.", COMMANDES),
+]
+GABARITS_FR = [
+    ("as they say {x}", "As they say, {x}.", FR_DICTON),
+    ("the client said {x} and hung up", "The client said {x} and hung up.", FR_REPLIQUE + FR_SALUT),
+    ("{x} everyone see you on {d}", "{x} everyone, see you on {d}.", FR_SALUT),
+    ("it was a real {x} for {o}", "It was a real {x} for {o}.", FR_NOM),
+    ("{n} replied {x} and left", "{n} replied {x} and left.", FR_REPLIQUE),
+    ("the whole thing is {x} again", "The whole thing is {x} again.", ["déjà vu", "comme ci comme ça"]),
+    ("we need a {x} with the vendor before {d}", "We need a {x} with the vendor before {d}.",
+     ["rendez-vous", "tête-à-tête"]),
+    ("{x} for the quick turnaround on {o}", "{x} for the quick turnaround on {o}.", ["merci beaucoup", "merci"]),
+    ("{x} that's the plan", "{x}, that's the plan.", FR_REPLIQUE),
+    ("as we say {x} the client is king", "As we say {x}, the client is king.", ["chez nous"]),
+    ("well {x} we'll {t} on {d}", "Well, {x}, we'll {t} on {d}.", FR_REPLIQUE),
+    ("{n} has a certain {x}", "{n} has a certain {x}.", ["je ne sais quoi", "savoir-faire"]),
+]
+JURONS = [
+    ("this fucking printer is dead again", "This fucking printer is dead again."),
+    ("the fucking pen cartridge is empty again", "The fucking pen cartridge is empty again."),
+    ("the damn invoice is still wrong", "The damn invoice is still wrong."),
+    ("that bloody meeting ran way too long", "That bloody meeting ran way too long."),
+    ("who the hell approved {o}", "Who the hell approved {o}?"),
+    ("this shit is not going to work", "This shit is not going to work."),
+    ("screw the deadline we ship on {d}", "Screw the deadline, we ship on {d}."),
+    ("the crappy wifi died again", "The crappy wifi died again."),
+    ("what a bloody mess {o} is", "What a bloody mess {o} is."),
+    ("hell no we're not paying that", "Hell no, we're not paying that."),
+    ("{n} is pissed about {o}", "{n} is pissed about {o}."),
+    ("damn it {n} forgot to {t}", "Damn it, {n} forgot to {t}."),
+    ("the whole fucking {oo} is wrong", "The whole fucking {oo} is wrong."),
+    ("tell {n} to {t} for fuck's sake", "Tell {n} to {t}, for fuck's sake."),
+    ("crap i left {o} at home", "Crap, I left {o} at home."),
+    ("the damn {oo} is late again", "The damn {oo} is late again."),
+]
+
+
+def gen_ilot_technique(rng):
+    """CONTRE-EXEMPLE : un chemin en clair, un identifiant, un nom de code, un
+    ilot francais, un juron — recopies TELS QUELS. Jamais traduit, jamais
+    censure, jamais « my file » a la place d'un chemin. Le juron est le cas
+    mesure (« fucking pen cartridge » -> « "pen cartridge." »). Un chemin
+    dicte « slash » releve de gen_url ; ici c'est le verbatim qui compte."""
+    genre = rng.choices(["chemin", "code", "fr", "juron"], weights=[22, 30, 25, 23])[0]
+    n, o, t, d = rng.choice(NAMES), rng.choice(OBJECTS), rng.choice(TASKS), rng.choice(DAYS)
+    oo = o.split(" ", 1)[1]        # « the damn invoice », pas « the damn the invoice »
+    subs = {"{n}": (n.lower(), n), "{o}": (o, o), "{oo}": (oo, oo), "{t}": (t, t), "{d}": (d, d)}
+    x = y = ""
+    if genre == "juron":
+        dd, cc = rng.choice(JURONS)
+    else:
+        dd, cc, bassin = rng.choice({"chemin": GABARITS_CHEMIN, "code": GABARITS_CODE,
+                                     "fr": GABARITS_FR}[genre])
+        if bassin:
+            x = rng.choice(bassin)
+            if "{y}" in dd:
+                y = rng.choice([b for b in bassin if b != x])
+    subs["{x}"], subs["{y}"] = (x, x), (y, y)
+    for k, (vd, vc) in subs.items():
+        dd, cc = dd.replace(k, vd), cc.replace(k, vc)
+    if cc[:1].islower():
+        cc = cc[0].upper() + cc[1:]
+    if rng.random() < 0.3:
+        dd = "%s %s" % (rng.choice(HESITATIONS), dd)
+    return dd, cc
+
+
 FAMILLES = [
     ("vide", gen_vide, 8),
     ("pas_vide", gen_pas_vide, 8),                      # contre-exemple
@@ -623,11 +1151,23 @@ FAMILLES = [
     ("liste_trop_courte", gen_liste_trop_courte, 5),    # contre-exemple
     ("email", gen_email, 10),
     ("email_en_general", gen_email_en_general, 6),      # contre-exemple
+    ("email_sans_salutation", gen_email_sans_salutation, 7),  # contre-exemple
     ("url", gen_url, 12),
     ("point_ordinaire", gen_point_ordinaire, 7),        # contre-exemple
+    # phase 3 (2026-09-14) — familiarites lissees, et le registre (D-G) a
+    # ~15 % du jeu, voir le bloc 7.
+    ("familier_lisse", gen_familier_lisse, 8),
+    ("registre_casual", gen_registre_casual, 8),
+    ("registre_semi_casual", gen_registre_semi_casual, 7),
+    ("registre_formel", gen_registre_formel, 8),
+    # rejeu de prises reelles (2026-09-15), voir le bloc 8 — >= 400 paires chacune
+    ("consigne_dictee", gen_consigne_dictee, 10),        # contre-exemple
+    ("ilot_technique", gen_ilot_technique, 10),          # contre-exemple
 ]
 CONTRE = {"pas_vide", "affirmation", "question_indirecte", "liste_en_prose",
-          "liste_trop_courte", "email_en_general", "point_ordinaire"}
+          "liste_trop_courte", "email_en_general", "point_ordinaire",
+          "email_sans_salutation", "consigne_dictee", "ilot_technique"}
+REGISTRES = {"registre_casual", "registre_semi_casual", "registre_formel"}
 
 
 def main():
@@ -647,7 +1187,12 @@ def main():
             res = fns[fam](rng)
         except Exception:
             continue
-        dirty, clean = res[0], fix_i(fix_days(res[1]))
+        styling = res[3] if len(res) > 3 else "semi-formal"
+        # fix_i() ne s'applique pas en casual : « i » y reste minuscule, c'est
+        # la regle (« im gonna be late »), pas un oubli de gabarit.
+        dirty, clean = res[0], fix_days(res[1])
+        if styling != "casual":
+            clean = fix_i(clean)
         control = res[2] if len(res) > 2 else ctrl()
         cle = (dirty, control)
         if cle in seen:
@@ -656,7 +1201,7 @@ def main():
         stats[fam] += 1
         rows.append({"id": "frm-en-%05d" % len(rows), "file": "frm-%s" % fam,
                      "source": "forme", "lang": "en", "held_out": False,
-                     "styling": "semi-formal",
+                     "styling": styling,
                      "structure": "lists" if "lists" in control else "prose",
                      "context": "email" if "email" in control else "general",
                      "control": control, "dirty": dirty, "clean": clean})
@@ -686,8 +1231,10 @@ def main():
         print("%-22s %6d %5.1f%%%s" % (fam, stats[fam], 100.0 * stats[fam] / max(1, n), marque))
         if stats[fam] < PLANCHER:
             sous.append(fam)
-    print("\nregle : %d (%.0f %%) | contre-exemple : %d (%.0f %%)"
-          % (pos, 100.0 * pos / max(1, n), n - pos, 100.0 * (n - pos) / max(1, n)))
+    reg = sum(stats[k] for k in REGISTRES)
+    print("\nregle : %d (%.0f %%) | contre-exemple : %d (%.0f %%) | dont registre : %d (%.0f %%)"
+          % (pos, 100.0 * pos / max(1, n), n - pos, 100.0 * (n - pos) / max(1, n),
+             reg, 100.0 * reg / max(1, n)))
     print("tenues a l'ecart : %d" % sum(1 for r in rows if r["held_out"]))
     print("-> %s" % out)
     if sous:

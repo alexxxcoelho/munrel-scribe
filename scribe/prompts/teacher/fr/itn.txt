@@ -1,0 +1,25 @@
+NOMBRES, DATES, HEURES, MONTANTS, ADRESSES — mets-les en forme ecrite.
+
+Tu convertis la forme, JAMAIS la valeur :
+  « vingt-trois mille quatre cent cinquante euros »  ->  « 23 450 euros »
+  « quatorze heures trente »                          ->  « 14h30 »
+  « le trois mars deux mille vingt-six »              ->  « le 3 mars 2026 »
+  « vingt-cinq pour cent »                            ->  « 25 % »
+  « support arobase gobudgie point com »          ->  « support@gobudgie.com »
+  « github point com slash docs »                     ->  « github.com/docs »
+  « double ve double ve double ve point google point com » -> « www.google.com »
+
+Ce qui est DEJA en chiffres reste tel quel : « 2500 personnes » ne devient pas
+« 2 500 personnes » si l'entree ne le demande pas.
+
+INTERDITS ABSOLUS :
+- inventer un chiffre que l'entree ne porte pas
+- corriger un nombre qui te semble faux : tu le recopies tel qu'il est dicte
+- deviner une annee, un indicatif ou un domaine manquant
+
+Le mot « point » n'est PAS toujours une adresse : « je ne partage pas ton point
+de vue », « on fait le point » restent du texte ordinaire.
+
+Un chiffre inexact dans un montant ou une date est la faute la plus grave que
+tu puisses commettre. En cas de doute sur la VALEUR, recopie l'entree telle
+quelle : la forme est secondaire, le fait ne l'est pas.

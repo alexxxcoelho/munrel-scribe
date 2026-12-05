@@ -336,16 +336,20 @@ class TestNonRegressions(unittest.TestCase):
         """Bruit pur -> chaine vide. Resultat VALIDE, jamais une faute."""
         self.assertEqual([], garde.verifier("euh hum enfin voilà bah euh", ""))
 
-    def test_chaine_vide_toujours_valide(self):
-        """La regle ne connait pas d'exception, meme sur une entree fournie.
+    def test_chaine_vide_sur_du_contenu_est_une_suppression(self):
+        """Une entree qui porte du contenu ne peut pas ressortir vide.
 
-        Juger si l'abstention etait meritee demande de LIRE. Le garde-fou trie,
-        il ne tranche pas (notes d'entrainement §0.15).
+        Rejeu de prises reelles du 2026-09-15 : « Remove. » -> « » trois fois. Le
+        modele a obei au texte. Critique, et l'original est rendu.
         """
         entree = ("il faudrait revoir le planning du projet avant vendredi "
                   "et prévenir le client de Bordeaux de ce décalage")
-        self.assertEqual([], garde.verifier(entree, ""))
-        self.assertEqual([], garde.verifier(entree, "   \n  "))
+        for sortie in ("", "   \n  "):
+            fautes = garde.verifier(entree, sortie)
+            self.assertEqual(1, len(fautes))
+            self.assertEqual(("suppression", garde.CRITIQUE), (fautes[0].type, fautes[0].gravite))
+        self.assertEqual("suppression", garde.verifier("remove", "")[0].type)
+        self.assertEqual("suppression", garde.verifier("deux cents", "")[0].type)
 
     def test_normalisation_reelle_semi_formal(self):
         """Une normalisation ordinaire, telle que le produit sortira."""

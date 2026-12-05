@@ -1,0 +1,1 @@
+Conserve la tournure exacte du locuteur. Les debuts de phrase restent en minuscules, les noms propres gardent leur majuscule. Pas de point final a la derniere phrase. Les familiarites sont conservees.
