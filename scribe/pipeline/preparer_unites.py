@@ -25,7 +25,10 @@ drapeau : teach.py les enseigne aussi, mais train_rocm.py les ecarte, et
 c'est parmi elles que l'A/B tire ses cas — aucun contenu d'evaluation ne
 traverse l'entrainement.
 
-Usage : preparer_unites.py <cohere.jsonl> <qc.jsonl> <ref.jsonl> <unites.jsonl> <eval_set.jsonl> [source=voxpopuli]
+Usage : preparer_unites.py <cohere.jsonl> <qc.jsonl> <ref.jsonl> <unites.jsonl> <eval_set.jsonl> [source=voxpopuli] [n_eval=80]
+
+n_eval : 80 pour le jeu historique d'une langue, 40 pour le jeu A/B d'une
+source ajoutee (round « donnees reelles », 2026-12).
 """
 import collections, json, os, random, sys
 
@@ -48,6 +51,7 @@ def main():
         return 2
     cohere_p, qc_p, ref_p, out_p, eval_p = [_p(a) for a in sys.argv[1:6]]
     source = sys.argv[6] if len(sys.argv) > 6 else "voxpopuli"
+    n_eval = int(sys.argv[7]) if len(sys.argv) > 7 else N_EVAL
 
     cohere = {}
     for l in open(cohere_p, encoding="utf-8"):
@@ -92,12 +96,12 @@ def main():
         for u in unites:
             f.write(json.dumps(u, ensure_ascii=False) + "\n")
 
-    # Le jeu d'A/B : 80 unites tenues a l'ecart, verdict OK, en DEFAUT de
+    # Le jeu d'A/B : n_eval (80) unites tenues a l'ecart, verdict OK, en DEFAUT de
     # controle (semi-formal/prose/general) — c'est le reglage que le produit
     # enverra presque toujours, et celui de tous les A/B francais.
     tenues = [u for u in unites if u["held_out"]]
     rng2 = random.Random(SEED + 1)
-    choisies = rng2.sample(tenues, min(N_EVAL, len(tenues)))
+    choisies = rng2.sample(tenues, min(n_eval, len(tenues)))
     with open(eval_p, "w", encoding="utf-8") as f:
         for u in choisies:
             f.write(json.dumps({

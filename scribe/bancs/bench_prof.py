@@ -29,6 +29,15 @@ DEUX FAMILLES DE MESURE, ET ELLES NE PESENT PAS PAREIL
     REGLE, pas du modele. Sans nombre, les deux specs coincident.
 
 Usage : bench_prof.py <nom> [n] [port]
+
+Round « donnees reelles » (2026-12), sans toucher au comportement par defaut :
+  PROF_PROVIDER=zai      interroge GLM (llm.ZAI_*) au lieu de llama-server
+  PROF_PAIRES=<f.jsonl>  paires d'entree (defaut pairs_mix4.jsonl)
+  PROF_VERDICTS=<f>|-    verdicts QC ; « - » = pas de filtre (cas synthetiques)
+  PROF_SOURCE=<s>[,<s>]  sources retenues (defaut summre)
+  PROF_SYSTEM=teach      invite systeme de teach.py (spec.SYSTEM + teacher_prompt)
+Sur une source synthetique, `clean` est la sortie ATTENDUE au caractere pres :
+le banc compte alors aussi les sorties exactes.
 """
 import collections, json, os, queue, re, sys, threading, time, unicodedata
 import urllib.request
@@ -37,11 +46,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import chemins                 # RACINE / PROMPTS / TRAVAIL — voir scribe/chemins.py
 
 SP = chemins.TRAVAIL           # donnees : hors depot ; SCRIBE_TRAVAIL, sinon le cwd
-import spec
+spec = chemins.spec()
 from valider_paires import mots, racine, HESITATIONS, NOMBRES_MOTS, SYNONYMES
 
 URL = os.environ.get("LLAMACPP_URL", "http://127.0.0.1:8899") + "/v1/chat/completions"
-WORKERS = int(os.environ.get("PROF_WORKERS", "4"))
+PROVIDER = os.environ.get("PROF_PROVIDER", "llamacpp")
+if PROVIDER == "zai":
+    import llm
+    URL = llm.ZAI_URL
+WORKERS = int(os.environ.get("PROF_WORKERS", "20" if PROVIDER == "zai" else "4"))
+SYNTHETIQUES = {"itn", "cor_itn", "correction", "compo", "forme", "paragraphes", "termes"}
 SEED = 20260903
 
 NUM = re.compile(r"\d[\d  ]*(?:,\d+)?")
@@ -61,7 +75,11 @@ def valeurs(s):
 
 
 def appelle(modele, systeme, user, essais=3):
-    corps = json.dumps({
+    entetes = {"Content-Type": "application/json"}
+    messages = [{"role": "system", "content": systeme}, {"role": "user", "content": user}]
+    if PROVIDER == "zai":
+        entetes["Authorization"] = "Bearer " + llm.zai_key()
+    corps = json.dumps(llm.zai_corps(messages, model=modele) if PROVIDER == "zai" else {
         "model": modele,
         "messages": [{"role": "system", "content": systeme},
                      {"role": "user", "content": user}],
@@ -71,10 +89,16 @@ def appelle(modele, systeme, user, essais=3):
         "chat_template_kwargs": {"enable_thinking": False},
         "reasoning_effort": "none",
     }).encode("utf-8")
+    if PROVIDER == "zai":
+        try:
+            p = llm.zai_post(json.loads(corps))
+            return (p["choices"][0]["message"].get("content") or "").strip()
+        except Exception:
+            return None
     for k in range(essais):
         try:
             req = urllib.request.Request(
-                URL, data=corps, headers={"Content-Type": "application/json"})
+                URL, data=corps, headers=entetes)
             with urllib.request.urlopen(req, timeout=240) as r:
                 p = json.load(r)
             return (p["choices"][0]["message"].get("content") or "").strip()
@@ -95,15 +119,18 @@ def main():
     nom = sys.argv[1]
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 120
 
-    paires = [json.loads(l) for l in open(os.path.join(SP, "pairs_mix4.jsonl"),
+    paires = [json.loads(l) for l in open(os.path.join(SP, os.environ.get("PROF_PAIRES", "pairs_mix4.jsonl")),
                                           encoding="utf-8")]
-    verdicts = {json.loads(l)["id"]: (json.loads(l).get("verdict") or "").upper()
-                for l in open(os.path.join(SP, "verdicts_reel_binaire.jsonl"),
-                              encoding="utf-8")}
+    vpath = os.environ.get("PROF_VERDICTS", "verdicts_reel_binaire.jsonl")
+    sources = set(os.environ.get("PROF_SOURCE", "summre").split(","))
+    verdicts = None if vpath == "-" else {
+        json.loads(l)["id"]: (json.loads(l).get("verdict") or "").upper()
+        for l in open(os.path.join(SP, vpath), encoding="utf-8")}
     # On ne mesure QUE sur des entrees dont on sait qu'elles sont propres :
     # juger un professeur sur une transcription verolee mesurerait le bruit.
     base = [r for r in paires
-            if r.get("source") == "summre" and verdicts.get(r["id"]) == "OK"]
+            if r.get("source") in sources and not r.get("held_out")
+            and (verdicts is None or verdicts.get(r["id"]) == "OK")]
     import random
     base = random.Random(SEED).sample(base, min(n, len(base)))
     print("\n=== professeur %s — %d entrees, toutes jugees OK ===" % (nom, len(base)),
@@ -122,6 +149,8 @@ def main():
                 return
             st, sr, cx = controle(r)
             systeme = spec.teacher_prompt(st, sr, cx)
+            if os.environ.get("PROF_SYSTEM") == "teach":
+                systeme = spec.SYSTEM + "\n\n" + systeme
             got = appelle(nom, systeme, "%s\n%s" % (r["control"], r["dirty"]))
             with lock:
                 out.append((r, got))
@@ -144,6 +173,13 @@ def main():
             c["erreur_reseau"] += 1
             continue
         d, g = r["dirty"], got
+        if r.get("source") in SYNTHETIQUES:
+            c["synth"] += 1
+            if g.strip() == r["clean"].strip():
+                c["exact_attendu"] += 1
+            elif valeurs(g) != valeurs(r["clean"]):
+                c["valeur_differente_attendu"] += 1
+                fautes["valeur_differente_attendu"].append((r["id"], d[:80], g[:80], r["clean"][:80]))
         if not g.strip() and d.strip():
             c["vide"] += 1
             fautes["vide"].append(r["id"])
@@ -204,13 +240,17 @@ def main():
                          ("polarite", "polarite de negation"),
                          ("langue", "bascule en anglais"),
                          ("vide", "sortie vide a tort"),
+                         ("synth", "cas synthetiques"),
+                         ("exact_attendu", "  exacts vs attendu"),
+                         ("valeur_differente_attendu", "  VALEURS != attendu"),
                          ("erreur_reseau", "erreur reseau")):
         print("  %-32s %4d  %5.1f %%" % (libelle, c[cle], 100.0 * c[cle] / n_))
     print("  %-32s %4d  %5.1f %%" % ("sans aucune faute grave", c["ok"],
                                      100.0 * c["ok"] / n_))
     print("  duree                   %5.1f min" % ((time.time() - t0) / 60))
 
-    dst = os.path.join(SP, "prof_%s.jsonl" % nom.replace("/", "_").replace(":", "_"))
+    dst = os.path.join(SP, "prof_%s%s.jsonl" % (nom.replace("/", "_").replace(":", "_"),
+                                               os.environ.get("PROF_TAG", "")))
     with open(dst, "w", encoding="utf-8") as f:
         for r, got in out:
             f.write(json.dumps({"id": r["id"], "control": r["control"],
@@ -220,7 +260,7 @@ def main():
                "fautes": {k: v[:8] for k, v in fautes.items()}},
               open(dst.replace(".jsonl", ".json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
-    for cle in ("valeur_inventee", "invention", "amputation"):
+    for cle in ("valeur_inventee", "valeur_differente_attendu", "invention", "amputation"):
         if fautes[cle]:
             print("\n  exemples de %s :" % cle)
             for x in fautes[cle][:3]:

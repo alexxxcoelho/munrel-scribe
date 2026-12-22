@@ -179,3 +179,65 @@ if __name__ == "__main__":
                  ("deepseek", deepseek_ok)]:
         ok, d = f()
         print("  %-9s %-4s %s" % (n, "OK" if ok else "non", d))
+
+
+# ── z.ai (GLM-5.3-Flash), round « donnees reelles » 2026-12 ─────────────────
+# Choisi par SCRIBE_PROVIDER=zai dans qc_pass.py, make_pairs_v2.py et teach.py
+# (via QC_PROVIDER / POC_PROVIDER). Compatible OpenAI, 50 requetes simultanees.
+# La reflexion est FORCEE sur ce modele (« thinking cannot be disabled ») : on
+# la borne avec reasoning_effort=low (decision d'Alex) et on laisse un budget de
+# sortie large, sinon la reflexion mange les jetons et `content` revient vide —
+# le piege deja vu avec Gemma et DeepSeek, cette fois sans interrupteur.
+# La cle : ZAI_API_KEY, sinon ~/.config/munrel-scribe/zai_key (mode 600).
+ZAI_URL = os.environ.get("ZAI_URL", "https://api.z.ai/api/paas/v4").rstrip("/") + "/chat/completions"
+ZAI_MODEL = os.environ.get("ZAI_MODEL", "glm-5.3-flash")
+ZAI_EFFORT = os.environ.get("ZAI_REASONING_EFFORT", "low")
+# 20 a la fois (Alex, 2026-12-04) : a 10 deja, z.ai renvoie des 429 « Rate limit
+# reached for requests » ; la limite affichee de 50 ne tient pas en rafale.
+ZAI_WORKERS = int(os.environ.get("ZAI_WORKERS", "20"))
+ZAI_MAX_TOKENS = int(os.environ.get("ZAI_MAX_TOKENS", "8192"))
+
+
+ZAI_KEY_FILE = os.path.expanduser(os.environ.get("ZAI_KEY_FILE", "~/.config/munrel-scribe/zai_key"))
+
+
+def zai_key():
+    k = os.environ.get("ZAI_API_KEY")
+    if not k and os.path.isfile(ZAI_KEY_FILE):
+        k = open(ZAI_KEY_FILE, encoding="utf-8").read().strip()
+    if not k:
+        raise SystemExit("cle z.ai absente : ZAI_API_KEY ou %s" % ZAI_KEY_FILE)
+    return k
+
+
+def zai_corps(messages, json_mode=False, model=None):
+    c = {"model": model or ZAI_MODEL, "messages": messages, "temperature": 0,
+         "thinking": {"type": "enabled"}, "reasoning_effort": ZAI_EFFORT,
+         "max_tokens": ZAI_MAX_TOKENS}
+    if json_mode:
+        c["response_format"] = {"type": "json_object"}
+    return c
+
+
+def zai_post(corps, timeout=240, essais=10):
+    """POST vers z.ai avec reprise sur 429 : attente exponentielle + hasard.
+
+    Sans cette reprise, un 429 devient une « erreur reseau » parmi d'autres :
+    le banc du 2026-12-04 a perdu la moitie de ses cas ainsi, en silence."""
+    import random, time, urllib.error
+    body = json.dumps(corps).encode("utf-8")
+    entetes = {"Content-Type": "application/json", "Authorization": "Bearer " + zai_key()}
+    dernier = None
+    for k in range(essais):
+        try:
+            req = urllib.request.Request(ZAI_URL, data=body, headers=entetes)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            dernier = "HTTP %d %s" % (e.code, e.read()[:200].decode("utf-8", "replace"))
+            if e.code not in (429, 500, 502, 503, 504):
+                break
+        except Exception as e:
+            dernier = "%s: %s" % (type(e).__name__, e)
+        time.sleep(min(60, 2 ** k) * (0.5 + random.random()))
+    raise RuntimeError("z.ai : %s" % dernier)

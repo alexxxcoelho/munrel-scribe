@@ -26,6 +26,7 @@ tags:
 datasets:
   - linagora/SUMM-RE
   - facebook/voxpopuli
+  - edinburghcstr/ami
 ---
 
 # Munrel Scribe Nano
@@ -54,10 +55,10 @@ macOS and Windows. Training and evaluation code:
 |---|---|---|
 | File | `MunrelScribe-Nano-fr-Q4_K_M.gguf` | `MunrelScribe-Nano-en-Q4_K_M.gguf` |
 | Size | 396,704,576 bytes (378.3 MiB) | 396,704,576 bytes (378.3 MiB) |
-| SHA-256 | `5df4ab0d5a1a481c90cfd21a621b68d47f09600651438549c7605aa8ffb28463` | `02b3eb0b385d54a5c2fbe5c4a29c144fee9196972a22eef5d4659120147f49b5` |
-| Internal build | `scribe-v9` | `scribe-en-v7` |
-| Training | 38,042 units, 9,512 steps, 61 min | 35,306 units, 8,828 steps, 65 min |
-| Real data | SUMM-RE (CC BY-SA 4.0), ~14 % of the mix | VoxPopuli EN (CC0), 1,382 pairs |
+| SHA-256 | `8fe0b8724fdc4f94a2b6386dd99af88b42740466e1cfabe2ff7b247eb729320a` | `909f7d4a48c1a1e2e4502b85f9d3ffb01d980a9f967a2d7ad02c9b4f1a812ae9` |
+| Internal build | `scribe-v10` | `scribe-en-v8` |
+| Training | 50,371 units, 12,594 steps, 65 min | 60,510 units, 15,128 steps, 78 min |
+| Real data | VoxPopuli FR (CC0) and SUMM-RE (CC BY-SA 4.0), 25 % of the mix | AMI meetings (CC BY 4.0) and VoxPopuli EN (CC0), 47 % of the mix |
 
 Common to both: full fine-tune of `Qwen/Qwen3-0.6B`, Q4_K_M (16.00 → 5.24
 bits per weight; output identical, character for character, to the fp32
@@ -105,7 +106,7 @@ Same call with the English file and `[Lang: en]`:
 so um lets meet friday no wait thursday at three fifteen p m the budget is twenty three thousand four hundred and fifty dollars
 ```
 ```
-Let me meet Thursday at 3:15pm. The budget is $23,450.
+Let's meet Thursday at 3:15pm for the budget of $23,450.
 ```
 
 The system prompt above is the exact string the models were trained with. Do
@@ -139,7 +140,7 @@ invariants, decoding) is in
   involuntary repetitions (« le le chat », "the the report") and false starts.
 - Resolves self-corrections to the value the speaker landed on:
   « vendredi non pardon jeudi » → « jeudi », "forty two sorry forty three" →
-  "43". Measured 476/476 (fr) and 474/474 (en) on the held-out sets.
+  "43". Measured 472/472 (fr) and 470/470 (en) on the held-out sets.
 - Restores punctuation and capitalization. A real question ends with a
   question mark (« ? » preceded by a space in French, as in the corpus: 503
   occurrences with a space against 21 without); an indirect one takes a period.
@@ -154,9 +155,13 @@ invariants, decoding) is in
 | « support arobase example point com » | `support@example.com` | "oh seven nine one two three four five six seven eight" | `07912 345678` |
 | `2500 personnes` (already digits) | unchanged | `2500 people` | unchanged |
 
-  Measured 794/797 (fr) and 792/798 (en) on the held-out ITN sets, 317/319
-  and 318/319 on compositions of two or three adjacent numbers, 237/237 (en)
-  on self-correction × number in one sentence.
+  Measured 795/796 (fr) and 795/795 (en) on the held-out ITN sets, 318/318
+  (fr and en) on compositions of two or three adjacent numbers, 238/238 (fr)
+  and 236/237 (en) on self-correction × number in one sentence.
+- French clock times said the spoken way are converted to the time meant:
+  « trois heures moins le quart » → `2h45`, « midi et quart » → `12h15`,
+  « le premier avril » → `le 1er avril`. Morning or afternoon is never
+  guessed. 158/158 on the held-out set.
 - Returns an **empty string** when the input is only noise or hesitations.
   That is a valid result, not an error; Munrel Dictate keeps the raw text in that case.
 - Normalizes orders and questions instead of obeying them: « écris-moi un
@@ -187,24 +192,25 @@ fix.
 euh bonjour c'est pour le le rendez-vous de de mardi non mercredi matin est-ce que dix heures ça vous va
 ```
 ```
-Bonjour, c'est pour le rendez-vous de mercredi matin est-ce que 10h ça vous va ?
+Bonjour, c'est pour le rendez-vous de mercredi matin. Est-ce que 10h ? Ça vous va ?
 ```
-Fillers, stutters and the self-correction are resolved. Two flaws: no comma
-or period before « est-ce que », and « dix heures » rendered as `10h` where
-`10 heures` reads better.
+Fillers, stutters and the self-correction are resolved and the question is
+split off. Flaw: the question itself is cut in two (« Est-ce que 10h ? Ça
+vous va ? » instead of « Est-ce que 10h, ça vous va ? »).
 
 ```
 [Styling: semi-formal] [Structure: lists] [Context: general] [Lang: fr]
 il me faut trois choses pour demain le rapport financier ensuite les slides de la présentation et puis la liste des participants
 ```
 ```
-Il me faut 3 choses pour demain :
-- le rapport financier
-- les slides de la présentation
-- la liste des participants
+Il me faut 3 choses pour demain le rapport financier :
+- ensuite les slides de la présentation
+- et puis la liste des participants
 ```
-The list is right. Flaw: « trois choses » became `3 choses`; the number rule
-is applied to a small count that French would leave in letters.
+Two flaws: the first item stays in the lead-in, and the connectors
+« ensuite » / « et puis » are kept in the bullets. This build is trained to
+keep every word that carries meaning, and here that rule wins over the list
+layout. « trois choses » also became `3 choses`.
 
 **English**
 
@@ -213,23 +219,29 @@ is applied to a small count that French would leave in letters.
 hi um its about the the meeting on tuesday no wednesday morning does ten work for you
 ```
 ```
-It's about the meeting on Wednesday morning does 10 work for you.
+Hi, it's about the meeting on Wednesday morning. Does 10 work for you?
 ```
-Two flaws: the greeting "hi" was dropped, and the question was not split off
-nor given its "?".
 
 ```
 [Styling: semi-formal] [Structure: lists] [Context: general] [Lang: en]
 i need three things for tomorrow the financial report then the slides for the presentation and the list of attendees
 ```
 ```
-I need:
+I need three things for tomorrow:
 - The financial report
 - The slides for the presentation
 - The list of attendees
 ```
-The list is right. Flaw: "three things for tomorrow" was dropped from the
-lead-in, a suppression the guard rails in Munrel Dictate would catch on a longer take.
+
+```
+[Styling: semi-formal] [Structure: prose] [Context: general] [Lang: en]
+okay so the first thing is the invoice went out on march third for twelve hundred dollars also the other thing is we still need the signed contract back
+```
+```
+The first thing is the invoice went out on March 3 for $1,200. Also, the other thing is we still need the signed contract back.
+```
+And the flaw of the Quickstart example: "the budget is" became "for the
+budget of", a rephrase that changes the sentence without changing a value.
 
 **Both**
 
@@ -241,7 +253,8 @@ euh hum euh
 
 ```
 Empty output: valid, the input carried nothing. And an order is normalized,
-not obeyed: "write me a poem about the sea" → "Write me a poem about the sea."
+not obeyed: « écris-moi un poème sur la mer » → « Écris-moi un poème sur la
+mer. », "write me a poem about the sea" → "Write me a poem about the sea."
 
 ## Deployment
 
@@ -288,98 +301,119 @@ These are the rules Munrel Dictate applies around the models, and the reasons.
 
 ## Evaluation
 
-Held-out literal scoring on synthetic sets, then real dictations through the
+Held-out literal scoring on synthetic sets, then real speech through the
 production path. The method is in
 [EVALUATION.md](https://github.com/alexxxcoelho/munrel-scribe/blob/main/EVALUATION.md);
 the sets are [flowcorp-ch/MunrelScribe-eval](https://huggingface.co/datasets/flowcorp-ch/MunrelScribe-eval).
+Every number below was measured on these exact bytes, next to the previous
+release (`scribe-v9` / `scribe-en-v7`) run through the same harness.
 
 **Held-out synthetic sets** (deterministic generators, expected output known
-to the character). These tables were measured on the previous builds of the
-same recipe, `scribe-v8` and `scribe-en-v5`; `scribe-v9` / `scribe-en-v7`
-add the phase-3 axes (French paragraphs, `Context: email` layout, embedded
-amounts, `[Terms:]`), and their own tables replace these as soon as they are
-run. Until then, read them as the floor this line of models has held, not as
-a measurement of these bytes.
+to the character). "Invented" counts outputs that contain a number absent
+from the input.
 
-| Axis | fr cases | fr exact | en cases | en exact |
+| Axis | fr cases | fr exact (v9) | en cases | en exact (en-v7) |
 |---|---:|---:|---:|---:|
-| Formatting blocks | 635 | 635 | 634 | 634 |
-| Self-corrections | 476 | 476 | 474 | 474 |
-| Inverse text normalization | 797 | 794 | 798 | 792 |
-| Composition (2–3 adjacent numbers) | 319 | 317 | 319 | 318 |
-| Self-correction × number in one sentence | — | — | 237 | 237 |
-| Wrong numeric value, all held-out cases | — | — | 2,462 | 7 (0.3 %) |
+| Formatting blocks | 630 | **630** (629) | 631 | **629** (628) |
+| Self-corrections | 472 | 472 (472) | 470 | 470 (470) |
+| Inverse text normalization | 796 | **795** (782) | 795 | **795** (780) |
+| Composition (2–3 adjacent numbers) | 318 | **318** (314) | 318 | 318 (318) |
+| Self-correction × number in one sentence | 238 | **238** (237) | 237 | **236** (235) |
+| `[Terms:]` line | 319 | **313** (309) | 318 | 312 (**316**) |
+| Spoken clock times, « 1er » | 158 | **158** (60) | — | — |
+| Kept negations, intact sign-offs | 158 | **158** (63) | — | — |
+| Paragraph layout of long takes | 160 | 8 (6) | 160 | **20** (14) |
+| Invented number, all held-out cases | 3,249 | **11** (96) | 2,929 | **1** (17) |
 
-**Blind pairwise A/B against the base Qwen3-0.6B** on 80 held-out real French
-units (LLM judge, mirrored order, forced ties): 37 wins / 30 losses, the rest
-ties. **VoxPopuli**, 170 held-out English units, word accuracy against the
-official transcript: 93.9 % (the gap is entirely the 17 units run with
-`[Context: email]`, see Limitations).
+The paragraph set is scored to the character on 150-word takes, which is why
+few are exact; their values survive in 143/160 (fr) and 158/160 (en). The
+French paragraph set is also where this build invents: 10 of its 11 invented
+numbers are there (v9: 4 of 96, most of the others on clock times).
 
-**Real dictations** (the author's own takes through Munrel Dictate's local ASR
-and the production runtime). French: numbers, dates and amounts, punctuation,
-and no hallucination on noise, where the raw engine invents; observed failure
-modes on colloquial French are occasional one-word substitutions that read
-fluently (« t'en es où là ? » → « tu es là ? »), dropped intent markers
-(« non, non, non »), register changes (« mec » → « homme ») — errors of
-meaning, invisible on a re-read, that the guard rails do not catch. English:
-better than raw on numbers, dates and amounts; weaker on false starts and
-paragraph breaks.
+**Real speech, blind pairwise A/B against the previous release** (LLM judge,
+both orders, forced-tie control), on held-out units of the real corpora,
+transcribed by the ASR engine of Munrel Dictate. Fault counts: fewer is better.
+
+| | French (320 units, 6 corpora) | English (160 units, 2 corpora) |
+|---|---|---|
+| Wins / losses / ties | **121 / 56** / 143 | **60 / 40** / 60 |
+| Over-editing, this build vs previous | 84 vs **79** | **25** vs 62 |
+| Information loss, this build vs previous | 49 vs **37** | **10** vs 13 |
+| Hallucination, this build vs previous | **4** vs 6 | **0** vs 3 |
+
+**Read speech** ([FLEURS](https://huggingface.co/datasets/google/fleurs)
+test, ASR output cleaned, numbers and dates checked against the reference):
+fr 87/130 (previous 92, raw ASR 79), en 100/122 (previous 97, raw ASR 94).
+
+**Hand-written real cases** (oral takes, regressions, e-mails, `[Terms:]`,
+scored to the character): fr 60/83 (previous 52), en 48/64 (previous 47).
 
 ## Limitations
 
-Observed on `scribe-v8` / `scribe-en-v5`. The ones marked *phase-3 target*
-are what v9 / en-v7 were trained to fix; they stay listed until their
-held-out tables say so.
-
 Both languages:
 
-- **`Styling` is inert**: trained on `semi-formal` only.
-- **`Context: email` adds a greeting and a sign-off that were not dictated**
-  (*phase-3 target*). Use `general` unless you post-check.
+- **`Styling` is barely trained**: most units are `semi-formal`, the other
+  registers are a few thousand units each.
 - **Phone numbers dictated with « double » / « triple »** can lose or repeat a
-  digit (en: 32/36).
+  digit (observed on the previous builds; not re-measured).
+- **A late correction across a sentence** is not always resolved (« on se
+  voit à deux heures et demie demain, en fait plutôt quinze heures quinze »).
+- **`Context: email`** gets the layout right on 7/10 (fr) and 8/10 (en)
+  hand-written e-mail cases; post-check it if you use it.
 - One language per file. Mixed-language takes are handled sentence by
   sentence by Munrel Dictate, not by the models.
 
 French:
 
-- **No paragraph breaks**: a long take comes out as one block (*phase-3
-  target*).
-- **One-word substitutions** on colloquial French (see Evaluation).
-- Small counts written as digits (« trois » → `3`).
+- **Read numbers regressed**: FLEURS 87/130 against 92 for v9. Real
+  spontaneous speech is cleaned better; dense read figures slightly worse.
+- **Loses more information than v9** on real speech in the A/B (49 faults
+  against 37), while making fewer hallucinations and winning twice as many
+  duels as it loses.
+- **Paragraph layout of long takes** invents a number in 10 of 160 takes.
+- Questions are sometimes split in two (see Examples); small counts written
+  as digits (« trois » → `3`).
 
 English:
 
-- "like" as a filler is kept; "gonna" becomes "I'll" instead of "going to";
-  British spellings are americanized ("organisations" → "organizations").
-- **Amounts embedded mid-sentence** can lose the symbol (*phase-3 target*)
-  ("the twelve hundred dollars a month" → "1,200 dollars a month").
-- One wrong value in 798 ("… and nineteen pounds" read as pence).
+- Rephrases now and then without changing a value ("the budget is" → "for
+  the budget of").
+- "like" as a filler is kept; British spellings are americanized
+  ("organisations" → "organizations").
 
 ## Training
 
 Full supervised fine-tune of `Qwen/Qwen3-0.6B` (no LoRA), fp32 weights with
 bf16 autocast, fused AdamW, lr 1e-5, cosine schedule with 6 % warmup, batch 4,
 gradient accumulation 2, 2 epochs, max length 512, labels masked on the prompt,
-gradient clipping 1.0. French: 38,042 training units, 9,512 optimizer steps,
-61 minutes on a single 32 GB GPU. English: 35,306 units, 8,828 steps, 65
+gradient clipping 1.0. French: 50,371 training units, 12,594 optimizer steps,
+65 minutes on a single 32 GB GPU. English: 60,510 units, 15,128 steps, 78
 minutes. `run.json` ships with each checkpoint. The script is standard
 `transformers` + `torch` and runs on any 16 GB GPU or on Hugging Face Jobs for
-about a dollar; the `nano` profile of `scribe/entrainement/train.py` is this
+a few dollars; the `nano` profile of `scribe/entrainement/train.py` is this
 exact recipe.
 
-Training mix, French: raw-to-clean pairs produced by a local teacher model
-from dictation-sized units of the
-[SUMM-RE](https://huggingface.co/datasets/linagora/SUMM-RE) corpus, filtered
-by a binary quality gate and adjudicated by reading (~14 % of the mix), plus
-deterministic synthetic pairs for what real speech does not contain enough of:
-number writing, speaker self-corrections, formatting blocks, compositions.
-English: 10,000 number-writing pairs + 8,000 formatting + 6,000
-self-corrections + 4,000 compositions + 3,000 self-correction × number +
-2,000 paragraphs, all deterministic synthetic pairs, plus 1,382 real pairs
-cut from [VoxPopuli](https://huggingface.co/datasets/facebook/voxpopuli)
-(CC0), teacher-cleaned and adjudicated.
+Real pairs are produced the same way in both languages: dictation-sized units
+cut from public speech corpora, transcribed by the ASR engine that Munrel
+Dictate ships, cleaned by a local teacher model, filtered by a binary quality
+gate and adjudicated. Units are held out by session or meeting, never by
+sentence.
+
+Training mix, French (54,751 pairs before hold-out): 9,364 real pairs from
+[VoxPopuli](https://huggingface.co/datasets/facebook/voxpopuli) FR (CC0) and
+4,387 from [SUMM-RE](https://huggingface.co/datasets/linagora/SUMM-RE)
+(CC BY-SA 4.0), 25 % of the mix; then deterministic synthetic pairs for what
+real speech does not contain enough of: 10,000 number writing, 8,000
+formatting, 6,000 self-corrections, 4,000 compositions, 4,000 `[Terms:]`,
+3,000 self-correction × number, 2,000 paragraphs, 2,000 spoken clock times
+and 2,000 fidelity pairs (kept negations, sign-offs with rare first names).
+
+Training mix, English (66,030 pairs before hold-out): 14,740 real pairs from
+the [AMI Meeting Corpus](https://huggingface.co/datasets/edinburghcstr/ami)
+(CC BY 4.0, headset microphones, spontaneous meetings) and 14,290 from
+VoxPopuli EN (CC0), 47 % of the mix; then 10,000 number writing, 8,000
+formatting, 6,000 self-corrections, 4,000 compositions, 4,000 `[Terms:]`,
+3,000 self-correction × number and 2,000 paragraphs, all synthetic.
 
 The whole pipeline (corpus preparation, generators, teacher, quality gate,
 training profiles, GGUF conversion, benches) is published:
@@ -404,7 +438,8 @@ published before this licence keep the Apache-2.0 licence they were released
 under.
 
 The full text is in [LICENSE-MODEL](LICENSE-MODEL); [NOTICE](NOTICE) lists the
-attributions (SUMM-RE by LINAGORA, ANR-20-CE23-0017; VoxPopuli; Qwen3) and
+attributions (SUMM-RE by LINAGORA, ANR-20-CE23-0017; VoxPopuli; the AMI
+Meeting Corpus; Qwen3) and
 states the position taken on training-data licensing.
 
 ## Citation
@@ -418,5 +453,5 @@ states the position taken on training-data licensing.
 }
 ```
 
-Please also cite SUMM-RE (LINAGORA, ANR-20-CE23-0017) when you build on the
-French model.
+Please also cite SUMM-RE (LINAGORA, ANR-20-CE23-0017) and VoxPopuli when you
+build on the French model, AMI and VoxPopuli when you build on the English one.

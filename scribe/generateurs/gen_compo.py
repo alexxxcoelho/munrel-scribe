@@ -85,11 +85,14 @@ def f_date(rng):
     j = rng.randint(1, 28)
     m = rng.choice(MOIS)
     a = rng.randint(2024, 2027)
+    # « premier » s'ecrit « 1er », jamais « 1 » (cas reel p3, 2026-12-21 : les
+    # paires reelles disaient « 1er », ce generateur « 1 », le modele hesitait).
+    jj = "1er" if j == 1 else str(j)
     if rng.random() < 0.35:
         return "%s %s" % (mot(j) if j > 1 else "premier", m), \
-               "%d %s" % (j, m)
+               "%s %s" % (jj, m)
     return "%s %s %s" % (mot(j) if j > 1 else "premier", m, mot(a)), \
-           "%d %s %d" % (j, m, a)
+           "%s %s %d" % (jj, m, a)
 
 
 def f_pourcent(rng):

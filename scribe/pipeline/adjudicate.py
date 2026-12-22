@@ -20,7 +20,13 @@ spec = chemins.spec()          # spec_en si SCRIBE_LANG=en, sinon spec — voir 
 
 API = "https://api.deepseek.com/v1/chat/completions"
 MODEL = os.environ.get("ADJ_MODEL", "deepseek-v4-flash")
-KEY = json.load(open(os.path.expanduser("~/.budgie/custom_api_keys.json"), encoding="utf-8"))["deepseek"]
+# Lue paresseusement : `teach.py` importe ce module pour son invite systeme, et
+# une machine sans ~/.budgie (Linux d'entrainement, 2026-12) le faisait planter
+# a l'import alors qu'il n'appelle jamais DeepSeek.
+try:
+    KEY = json.load(open(os.path.expanduser("~/.budgie/custom_api_keys.json"), encoding="utf-8"))["deepseek"]
+except (OSError, KeyError, ValueError):
+    KEY = None
 WORKERS = 12
 
 SYSTEM = """Tu arbitres des paires (transcription brute -> texte normalise) destinees a

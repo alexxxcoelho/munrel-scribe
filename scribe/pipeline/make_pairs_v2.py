@@ -34,6 +34,10 @@ if PROVIDER == "deepseek":
     KEY = json.load(open(os.path.expanduser("~/.budgie/custom_api_keys.json"),
                          encoding="utf-8"))["deepseek"]
     WORKERS = int(os.environ.get("POC_WORKERS", "12"))
+elif PROVIDER == "zai":
+    import llm
+    API, MODEL, KEY = llm.ZAI_URL, os.environ.get("POC_TEACHER", llm.ZAI_MODEL), llm.zai_key()
+    WORKERS = int(os.environ.get("POC_WORKERS", str(llm.ZAI_WORKERS)))
 else:
     API = os.environ.get("LLAMACPP_URL", "http://127.0.0.1:8899") + "/v1/chat/completions"
     MODEL = os.environ.get("POC_TEACHER", "gemma-12b-qat")
@@ -207,7 +211,8 @@ def segment(text, target=110, hard_max=260):
 
 
 def call(system, user, retries=4):
-    body = json.dumps({
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    body = json.dumps(llm.zai_corps(messages, model=MODEL) if PROVIDER == "zai" else {
         "model": MODEL,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "temperature": 0,
@@ -222,6 +227,9 @@ def call(system, user, retries=4):
     entetes = {"Content-Type": "application/json"}
     if KEY:
         entetes["Authorization"] = "Bearer " + KEY
+    if PROVIDER == "zai":
+        payload = llm.zai_post(json.loads(body))
+        return (payload["choices"][0]["message"].get("content") or "").strip(), payload.get("usage", {})
     last = None
     for attempt in range(retries):
         req = urllib.request.Request(API, data=body, headers=entetes)

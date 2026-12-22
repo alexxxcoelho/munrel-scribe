@@ -140,13 +140,15 @@ def gen_date(rng):
     m = rng.randrange(12)
     annee = rng.choice([rng.randint(1950, 2010), rng.randint(2020, 2035)])
     jour_parle = "premier" if jour == 1 else mot(jour)
+    # « premier » s'ecrit « 1er », jamais « 1 » (voir gen_compo.f_date).
+    jour_ecrit = "1er" if jour == 1 else str(jour)
     forme = rng.choices(["complete", "sans_annee", "annee_seule"], weights=[65, 25, 10])[0]
     if forme == "complete":
         parle = "%s %s %s" % (jour_parle, MOIS[m], mot(annee))
-        ecrit = "%d %s %d" % (jour, MOIS_ACC[m], annee)
+        ecrit = "%s %s %d" % (jour_ecrit, MOIS_ACC[m], annee)
     elif forme == "sans_annee":
         parle = "%s %s" % (jour_parle, MOIS[m])
-        ecrit = "%d %s" % (jour, MOIS_ACC[m])
+        ecrit = "%s %s" % (jour_ecrit, MOIS_ACC[m])
     else:
         parle, ecrit = mot(annee), str(annee)
         return ("C'était en %s." % parle), ("C'était en %s." % ecrit)

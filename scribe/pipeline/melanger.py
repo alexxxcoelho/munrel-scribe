@@ -64,7 +64,8 @@ def main():
         print("   %-28s %6d" % (nom, n))
     print()
     synth = sum(n for s, n in par_source.items()
-                if s in ("itn", "correction", "forme", "compo", "coritn", "termes"))
+                if s in ("itn", "correction", "forme", "compo", "coritn", "termes",
+                         "paragraphes", "heures", "fidelite"))
     avec_termes = sum(1 for r in rows if r.get("terms"))
     par_registre = collections.Counter(r.get("styling", "semi-formal") for r in rows)
     for s, n in par_source.most_common():

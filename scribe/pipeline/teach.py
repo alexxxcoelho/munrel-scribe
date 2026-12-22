@@ -23,8 +23,10 @@ from make_pairs_v2 import filter_pair, call as teacher_call, MODEL as TEACHER_MO
 # L'arbitre suit le meme fournisseur que le professeur (voir make_pairs_v2).
 from make_pairs_v2 import API, KEY, PROVIDER
 import adjudicate
-WORKERS = 16 if PROVIDER == "deepseek" else 4
-ADJ_MODEL = "deepseek-v4-flash" if PROVIDER == "deepseek" else     os.environ.get("POC_ADJUDGE", "gemma-12b-qat")
+import llm
+WORKERS = 16 if PROVIDER == "deepseek" else (llm.ZAI_WORKERS if PROVIDER == "zai" else 4)
+ADJ_MODEL = ("deepseek-v4-flash" if PROVIDER == "deepseek" else
+             llm.ZAI_MODEL if PROVIDER == "zai" else os.environ.get("POC_ADJUDGE", "gemma-12b-qat"))
 WRITE_LOCK = threading.Lock()   # partage : un verrou neuf par appel ne serialise rien
 
 # Avant : on decoupait le TEXTE SOURCE d'adjudicate.py pour en extraire SYSTEM
@@ -35,7 +37,8 @@ ADJ_SYSTEM = adjudicate.system_prompt()
 
 
 def adj_call(user, retries=3):
-    body = json.dumps({
+    messages = [{"role": "system", "content": ADJ_SYSTEM}, {"role": "user", "content": user}]
+    body = json.dumps(llm.zai_corps(messages, json_mode=True, model=ADJ_MODEL) if PROVIDER == "zai" else {
         "model": ADJ_MODEL,
         "messages": [{"role": "system", "content": ADJ_SYSTEM},
                      {"role": "user", "content": user}],
@@ -51,6 +54,8 @@ def adj_call(user, retries=3):
         "chat_template_kwargs": {"enable_thinking": False},
         "reasoning_effort": "none",
     }).encode("utf-8")
+    if PROVIDER == "zai":
+        return json.loads(llm.zai_post(json.loads(body))["choices"][0]["message"]["content"])
     last = None
     entetes = {"Content-Type": "application/json"}
     if KEY:

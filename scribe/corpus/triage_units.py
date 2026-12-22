@@ -36,9 +36,16 @@ def max_ngram_repeat(text, n=NGRAM):
 
 
 def main():
+    # Sans argument : les noms SUMM-RE historiques. Avec arguments (round
+    # « donnees reelles ») : `triage_units.py <cohere.jsonl> <ref.jsonl> <prefixe>`,
+    # pour que chaque source ecrive ses propres fichiers sans ecraser ceux d'une autre.
+    if len(sys.argv) >= 4:
+        cohere_p, ref_p, pre = sys.argv[1], sys.argv[2], sys.argv[3] + "_"
+    else:
+        cohere_p, ref_p, pre = "cohere_units.jsonl", "summre_unit_ref.jsonl", ""
     refs = {json.loads(l)["id"]: json.loads(l)
-            for l in open(os.path.join(SP, "summre_unit_ref.jsonl"), encoding="utf-8")}
-    rows = [json.loads(l) for l in open(os.path.join(SP, "cohere_units.jsonl"), encoding="utf-8")]
+            for l in open(os.path.join(SP, ref_p), encoding="utf-8")}
+    rows = [json.loads(l) for l in open(os.path.join(SP, cohere_p), encoding="utf-8")]
 
     clear, doubt, reject = [], [], []
     stats = collections.Counter()
@@ -69,20 +76,20 @@ def main():
     print("-> %d partent directement, %d vont au juge, %d ecartees mecaniquement"
           % (len(clear), len(doubt), len(reject)))
 
-    with open(os.path.join(SP, "units_clear.json"), "w") as f:
+    with open(os.path.join(SP, pre + "units_clear.json"), "w") as f:
         json.dump(clear, f)
-    with open(os.path.join(SP, "units_doubt.json"), "w") as f:
+    with open(os.path.join(SP, pre + "units_doubt.json"), "w") as f:
         json.dump(doubt, f)
-    with open(os.path.join(SP, "units_rejected.jsonl"), "w", encoding="utf-8") as f:
+    with open(os.path.join(SP, pre + "units_rejected.jsonl"), "w", encoding="utf-8") as f:
         for i, why in reject:
             f.write(json.dumps({"id": i, "motif": why}, ensure_ascii=False) + "\n")
 
     # Le sous-ensemble a lire, au format attendu par qc_pass.py
     idx = {r["id"]: r for r in rows}
-    with open(os.path.join(SP, "qc_units_in.jsonl"), "w", encoding="utf-8") as f:
+    with open(os.path.join(SP, pre + "qc_units_in.jsonl"), "w", encoding="utf-8") as f:
         for i in doubt:
             f.write(json.dumps(idx[i], ensure_ascii=False) + "\n")
-    print("ecrit : units_clear.json, units_doubt.json, qc_units_in.jsonl")
+    print("ecrit : %sunits_clear.json, %sunits_doubt.json, %sqc_units_in.jsonl" % (pre, pre, pre))
 
 
 if __name__ == "__main__":

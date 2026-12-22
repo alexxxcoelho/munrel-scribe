@@ -41,6 +41,10 @@ if PROVIDER == "deepseek":
     KEY = json.load(open(os.path.expanduser("~/.budgie/custom_api_keys.json"),
                          encoding="utf-8"))["deepseek"]
     WORKERS = int(os.environ.get("QC_WORKERS", "12"))
+elif PROVIDER == "zai":
+    import llm
+    API, MODEL, KEY = llm.ZAI_URL, os.environ.get("QC_MODEL", llm.ZAI_MODEL), llm.zai_key()
+    WORKERS = int(os.environ.get("QC_WORKERS", str(llm.ZAI_WORKERS)))
 else:
     API = os.environ.get("LLAMACPP_URL", "http://127.0.0.1:8899") + "/v1/chat/completions"
     MODEL = os.environ.get("QC_MODEL", "gemma-12b-qat")
@@ -113,7 +117,9 @@ def call(user, retries=4):
         "temperature": 0,
         "response_format": {"type": "json_object"},
     }
-    if PROVIDER != "deepseek":
+    if PROVIDER == "zai":
+        corps = llm.zai_corps(corps["messages"], json_mode=True, model=MODEL)
+    elif PROVIDER != "deepseek":
         # Gemma raisonne avant de repondre, et sa reflexion part dans
         # `reasoning_content`, PAS dans `content`. Laissee libre, elle epuise
         # le budget sans jamais ecrire le verdict : 50 s par appel et une
@@ -124,6 +130,9 @@ def call(user, retries=4):
     # Aucun plafond de tokens cote DeepSeek : il raisonne LUI AUSSI, et ses
     # `reasoning_tokens` comptent dans max_tokens — un plafond decapite son
     # JSON en silence.
+    if PROVIDER == "zai":
+        payload = llm.zai_post(corps)
+        return json.loads(payload["choices"][0]["message"]["content"]), payload.get("usage", {})
     body = json.dumps(corps).encode("utf-8")
     entetes = {"Content-Type": "application/json"}
     if KEY:
